@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONE MORE ATTEMPT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{--bg:#111315;--panel:#191d20;--line:#30373b;--text:#e9ece8;--muted:#899397;--accent:#d6ff62;--danger:#ff6b62}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}
+.shell{width:min(100%,1000px)}
+.top{display:flex;align-items:end;justify-content:space-between;margin-bottom:14px;gap:20px}
+.brand{font-size:clamp(20px,4vw,30px);font-weight:700;letter-spacing:-1.5px}
+.brand span{color:var(--accent)}
+.sub{font:11px 'DM Mono',monospace;color:var(--muted);letter-spacing:1.6px;margin-top:5px}
+.header-right{display:flex;align-items:center;gap:18px}
+.stats{display:flex;gap:22px;font:11px 'DM Mono',monospace;color:var(--muted);text-transform:uppercase}
+.stat b{display:block;color:var(--text);font:500 18px 'Space Grotesk',sans-serif;margin-top:3px}
+.frame{position:relative;border:1px solid var(--line);background:#15191b;overflow:hidden;box-shadow:0 24px 80px #0007}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#101416d9;backdrop-filter:blur(4px);padding:20px}
+.overlay.hidden{display:none}
+.dialog{width:min(440px,100%);text-align:center}
+.eyebrow{font:11px 'DM Mono',monospace;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(36px,7vw,58px);letter-spacing:-3px;line-height:.95;margin:14px 0}
+.dialog p{color:#aeb8b7;line-height:1.65;font-size:14px;margin:18px auto 24px;max-width:340px}
+button{border:0;background:var(--accent);color:#171b13;font:700 13px 'Space Grotesk',sans-serif;padding:13px 22px;cursor:pointer;letter-spacing:.3px}
+button:hover{background:#e4ff9a;transform:translateY(-1px)}
+.reset-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.reset-actions .secondary{margin-left:0}
+.text-button{margin-top:14px;background:transparent;color:var(--muted);padding:9px 14px}
+.text-button:hover{background:transparent;color:var(--text);transform:none}
+button:focus-visible{outline:2px solid white;outline-offset:4px}
+.reset-trigger{background:transparent;color:var(--text);border:1px solid var(--line);padding:9px 12px;font:11px 'DM Mono',monospace;letter-spacing:1px}
+.reset-trigger:hover{background:#252b2e;color:var(--accent)}
+.secondary{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:8px}
+.secondary:hover{background:#252b2e}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:13px;color:var(--muted);font:11px 'DM Mono',monospace;flex-wrap:wrap}
+.keys{display:flex;gap:7px;align-items:center}
+kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px solid #394247;border-bottom-width:2px;padding:4px 7px;min-width:24px;text-align:center}
+.message{color:var(--accent)}
+@media(max-width:600px){body{padding:10px}.top{align-items:start;flex-direction:column}.header-right{width:100%;justify-content:space-between;gap:10px}.stats{flex:1;justify-content:space-between;gap:10px}.reset-trigger{white-space:nowrap}.bottom{font-size:10px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <div><div class="brand">ONE MORE <span>ATTEMPT.</span></div><div class="sub">A SMALL GAME ABOUT NOT GIVING UP</div></div>
+    <div class="header-right">
+      <div class="stats">
+        <div class="stat">Attempts<b id="deaths">0</b></div>
+        <div class="stat">Time<b id="time">00:00.0</b></div>
+        <div class="stat">Stage<b id="stage">01 / 03</b></div>
+      </div>
+      <button class="reset-trigger" id="openReset" aria-haspopup="dialog" aria-controls="resetMenu">RESET RUN</button>
+    </div>
+  </header>
+  <section class="frame">
+    <canvas id="game" width="960" height="540" aria-label="One More Attempt platform game"></canvas>
+    <div class="overlay" id="start">
+      <div class="dialog">
+        <div class="eyebrow">Three short courses · One stubborn square</div>
+        <h1>ONE MORE<br>ATTEMPT.</h1>
+        <p>It's not a long game. It's just one more jump, then one more, then one more.</p>
+        <button id="play">START RUN&nbsp; ↗</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="finish">
+      <div class="dialog">
+        <div class="eyebrow">Run complete</div>
+        <h1>YOU<br>MADE IT.</h1>
+        <p id="result">All three stages cleared.</p>
+        <button id="again">PLAY AGAIN&nbsp; ↗</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="resetMenu" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+      <div class="dialog">
+        <div class="eyebrow">Run controls</div>
+        <h1 id="resetTitle">START<br>AGAIN?</h1>
+        <p>Choose how much to reset. A full restart clears your run. A level restart keeps your overall time and attempts.</p>
+        <div class="reset-actions">
+          <button id="resetFull">RESET FULL RUN</button>
+          <button class="secondary" id="resetLevel">RESET LEVEL</button>
+        </div>
+        <button class="text-button" id="cancelReset">CANCEL</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="pause">
+      <div class="dialog">
+        <div class="eyebrow">Taking a breather?</div><h1>PAUSED.</h1>
+        <p>Press P or use the button below when you're ready.</p>
+        <button id="resume">BACK TO IT</button>
+      </div>
+    </div>
+  </section>
+  <footer class="bottom">
+    <div class="keys"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> move <kbd>SPACE</kbd> jump</div>
+    <div><span class="message" id="hint">Find the exit. Try not to become a statistic.</span></div>
+    <div><kbd>R</kbd> restart <kbd>P</kbd> pause</div>
+  </footer>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=960,H=540;
+const levels=[
+ {name:'THE INTRODUCTION',spawn:[65,440], platforms:[[0,490,960,50],[190,420,130,18],[390,350,120,18],[590,285,110,18],[780,220,180,18]],spikes:[[340,474,34,16],[520,474,34,16],[710,474,34,16],[835,204,28,16]],checkpoint:[620,255,24,30],goal:[880,164,38,56]},
+ {name:'A LITTLE LESS ROOM',spawn:[55,440],platforms:[[0,490,960,50],[145,420,95,18],[300,350,90,18],[450,285,95,18],[610,350,85,18],[755,275,80,18],[875,210,85,18]],spikes:[[255,474,38,16],[390,474,38,16],[535,474,38,16],[695,474,38,16],[820,474,38,16],[490,269,28,16]],checkpoint:[620,310,24,30],goal:[900,154,38,56]},
+ {name:'NO ROOM FOR ERROR',spawn:[55,440],platforms:[[0,490,960,50],[125,420,75,18],[255,355,70,18],[375,290,70,18],[495,355,70,18],[615,290,70,18],[735,225,70,18],[855,160,105,18]],spikes:[[215,474,38,16],[335,474,38,16],[455,474,38,16],[575,474,38,16],[695,474,38,16],[815,474,38,16],[405,274,28,16],[645,274,28,16]],checkpoint:[615,250,24,30],goal:[900,104,38,56]}
+];
+let level=0,player,keys={},deaths=0,started=false,paused=false,complete=false,elapsed=0,last=0,checkpoint=null,noticeTimer=0;
+const gravity=1850,move=310,jump=-650;
+function loadLevel(i){level=i;const l=levels[level];player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false};checkpoint={x:l.spawn[0],y:l.spawn[1]};$('stage').textContent=String(level+1).padStart(2,'0')+' / 03';$('hint').textContent=l.name;}
+function resetPlayer(){player.x=checkpoint.x;player.y=checkpoint.y;player.vx=0;player.vy=0;player.dead=false;}
+function restart(){deaths=0;elapsed=0;complete=false;loadLevel(0);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');$('resetMenu').classList.add('hidden');started=true;paused=false;$('pause').classList.add('hidden');}
+function restartCurrentLevel(){
+ const current=level;
+ loadLevel(current); // Rebuilds this stage and clears its checkpoint.
+ $('resetMenu').classList.add('hidden');
+ $('finish').classList.add('hidden');
+ $('start').classList.add('hidden');
+ started=true;paused=false;complete=false;
+ $('pause').classList.add('hidden');
+}
+function die(){if(player.dead)return;player.dead=true;deaths++;$('deaths').textContent=deaths;setTimeout(()=>{if(started&&!complete)resetPlayer()},260);}
+function rectHit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+function update(dt){
+ if(!started||paused||complete)return;
+ elapsed+=dt;
+ const l=levels[level],p=player;
+ let dir=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+ p.vx=dir*move;
+ if(!p.dead){p.vy+=gravity*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
+ p.x=Math.max(0,Math.min(W-p.w,p.x));
+ p.ground=false;
+ for(const q of l.platforms){let r={x:q[0],y:q[1],w:q[2],h:q[3]};if(rectHit(p,r)&&p.vy>=0&&p.y+p.h-p.vy*dt<=r.y+8){p.y=r.y-p.h;p.vy=0;p.ground=true;}}
+ for(const s of l.spikes){let r={x:s[0]+5,y:s[1]+5,w:s[2]-10,h:s[3]-3};if(rectHit(p,r))die();}
+ if(p.y>H+50)die();
+ if(l.checkpoint){let c={x:l.checkpoint[0],y:l.checkpoint[1],w:l.checkpoint[2],h:l.checkpoint[3]};if(rectHit(p,c)){checkpoint={x:c.x-1,y:c.y-30};l.checkpoint=null;$('hint').textContent='CHECKPOINT REACHED';noticeTimer=2;}}
+ if(rectHit(p,{x:l.goal[0],y:l.goal[1],w:l.goal[2],h:l.goal[3]})){
+   if(level<levels.length-1){loadLevel(level+1);noticeTimer=2;}
+   else{complete=true;$('result').textContent=`Three stages cleared in ${formatTime(elapsed)} with ${deaths} ${deaths===1?'attempt':'attempts'}.`; $('finish').classList.remove('hidden');}
+ }
+ if(noticeTimer>0)noticeTimer-=dt;else $('hint').textContent=l.name;
+}
+function formatTime(t){let m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor(t*10)%10;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+d;}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ // background grid
+ ctx.fillStyle='#15191b';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#202629';ctx.lineWidth=1;
+ for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+ for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ const l=levels[level]||levels[0];
+ // distant architectural marks
+ ctx.fillStyle='#1b2225';for(let i=0;i<12;i++){ctx.fillRect(i*90+18,80+(i%3)*22,1,130);}
+ // platforms
+ for(const q of l.platforms){ctx.fillStyle='#303a3e';ctx.fillRect(...q);ctx.fillStyle='#59666a';ctx.fillRect(q[0],q[1],q[2],3);}
+ // spikes
+ for(const s of l.spikes){ctx.fillStyle='#ff6b62';let count=Math.max(1,Math.floor(s[2]/17));for(let i=0;i<count;i++){let x=s[0]+i*(s[2]/count);ctx.beginPath();ctx.moveTo(x,s[1]+s[3]);ctx.lineTo(x+s[2]/count/2,s[1]);ctx.lineTo(x+s[2]/count,s[1]+s[3]);ctx.closePath();ctx.fill();}}
+ // checkpoint
+ if(l.checkpoint){let c=l.checkpoint;ctx.fillStyle='#d6ff62';ctx.fillRect(c[0],c[1],3,c[3]);ctx.fillRect(c[0]+3,c[1],17,11);ctx.fillStyle='#15191b';ctx.font='8px monospace';ctx.fillText('SAVE',c[0]+5,c[1]+8);}
+ // goal gate
+ let g=l.goal;ctx.strokeStyle='#d6ff62';ctx.lineWidth=3;ctx.strokeRect(g[0],g[1],g[2],g[3]);ctx.fillStyle='#d6ff62';ctx.fillRect(g[0]+7,g[1]+7,4,g[3]-14);ctx.fillStyle='#899397';ctx.font='10px monospace';ctx.fillText('EXIT',g[0]-2,g[1]-9);
+ // player
+ if(player){ctx.fillStyle='#d6ff62';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#202629';ctx.fillRect(player.x+16,player.y+8,4,4);ctx.fillStyle='#efffc3';ctx.fillRect(player.x,player.y,player.w,3);}
+ // level label
+ ctx.fillStyle='#899397';ctx.font='11px "DM Mono",monospace';ctx.fillText('01—03'.replace('01',String(level+1).padStart(2,'0')),24,30);
+ ctx.fillStyle='#303a3e';ctx.fillRect(24,42,100,2);ctx.fillStyle='#d6ff62';ctx.fillRect(24,42,100*(level+1)/3,2);
+ if(!started){ctx.fillStyle='#899397';ctx.font='12px monospace';ctx.fillText('MOVE  /  JUMP  /  REPEAT',24,510);}
+}
+function loop(t){let dt=Math.min((t-last)/1000||0,0.033);last=t;update(dt);draw();$('time').textContent=formatTime(elapsed);requestAnimationFrame(loop);}
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();keys[k]=true;
+ if((k===' '||k==='arrowup'||k==='w')&&started&&!paused&&!complete&&player.ground&&!player.dead){player.vy=jump;player.ground=false;}
+ if(k==='r'&&started) {if(complete)restart();else resetPlayer();}
+ if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+ if(k==='escape'&&!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
+});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+$('play').onclick=restart;$('again').onclick=restart;$('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
+$('openReset').onclick=()=>{if(!started)return;paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.remove('hidden');};
+$('resetFull').onclick=restart;
+$('resetLevel').onclick=restartCurrentLevel;
+$('cancelReset').onclick=()=>{$('resetMenu').classList.add('hidden');paused=false};
+loadLevel(0);requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
