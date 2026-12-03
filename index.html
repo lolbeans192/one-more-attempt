@@ -52,6 +52,24 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .sr-input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .sr-apply{padding:9px 14px;font:11px 'DM Mono',monospace;letter-spacing:.8px;white-space:nowrap}
 .sr-error{font:11px 'DM Mono',monospace;color:var(--danger);min-height:14px}
+.lb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 12px}
+.lb-tab{background:#202629;color:var(--muted);border:1px solid #353e43;padding:6px 10px;font:10px 'DM Mono',monospace;letter-spacing:.8px}
+.lb-tab:hover{background:#283034;color:var(--text);transform:none}
+.lb-tab.active{background:var(--accent);color:#171b13;border-color:var(--accent);font-weight:700}
+.lb-table-wrap{border:1px solid var(--line);background:#15191b;margin-bottom:18px;max-height:270px;overflow-y:auto}
+.lb-table{width:100%;border-collapse:collapse;font:12px 'DM Mono',monospace;text-align:left}
+.lb-table th{color:var(--muted);font-size:10px;letter-spacing:1px;padding:9px 12px;border-bottom:1px solid #283034;background:#191d20;position:sticky;top:0}
+.lb-table td{padding:9px 12px;border-bottom:1px solid #202629;color:var(--text)}
+.lb-table tr:last-child td{border-bottom:0}
+.lb-table tr.lb-highlight td{background:#22291c;color:var(--accent)}
+.lb-rank{color:var(--muted);width:38px}
+.lb-rank.top1{color:var(--accent);font-weight:700}
+.lb-name{font-family:'Space Grotesk',sans-serif;font-weight:600;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-num{text-align:right;white-space:nowrap}
+.lb-empty{padding:26px 16px;text-align:center;color:var(--muted);font:12px 'DM Mono',monospace}
+.rec-stat{display:inline-flex;gap:14px;justify-content:center;background:#15191b;border:1px solid var(--line);padding:10px 16px;margin:4px 0 16px;font:12px 'DM Mono',monospace;color:var(--accent)}
+.rec-form{display:flex;flex-direction:column;gap:10px;max-width:300px;margin:0 auto}
+.rec-form input{text-align:center;font-size:14px;padding:11px 12px}
 .secondary{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:8px}
 .secondary:hover{background:#252b2e}
 .bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:13px;color:var(--muted);font:11px 'DM Mono',monospace;flex-wrap:wrap}
@@ -72,6 +90,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="stat">Stage<b id="stage">01 / 05</b></div>
       </div>
       <div class="header-actions">
+        <button class="reset-trigger" id="openLeaderboard" aria-haspopup="dialog" aria-controls="leaderboardMenu">TOP 10</button>
         <button class="reset-trigger" id="openSpeedrun" aria-haspopup="dialog" aria-controls="speedrunMenu">SPEEDRUN</button>
         <button class="reset-trigger" id="openReset" aria-haspopup="dialog" aria-controls="resetMenu">RESET RUN</button>
       </div>
@@ -87,6 +106,33 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="reset-actions">
           <button id="play">START RUN&nbsp; ↗</button>
           <button class="secondary" id="startSpeedrun">RUN OPTIONS</button>
+          <button class="secondary" id="startLeaderboard">TOP 10</button>
+        </div>
+      </div>
+    </div>
+    <div class="overlay hidden" id="recordMenu" role="dialog" aria-modal="true" aria-labelledby="recordTitle">
+      <div class="dialog">
+        <div class="eyebrow" id="recordEyebrow">Top 10 Finish · Rank #1</div>
+        <h1 id="recordTitle">NEW<br>RECORD.</h1>
+        <div class="rec-stat" id="recordSummary">00:00.0 · 0 ATTEMPTS</div>
+        <div class="rec-form">
+          <input type="text" id="recordNameInput" class="sr-input" maxlength="16" placeholder="ENTER USERNAME" aria-label="Username for Top 10 leaderboard">
+          <div class="reset-actions">
+            <button id="saveRecordBtn">SAVE TO TOP 10</button>
+            <button type="button" class="secondary" id="skipRecordBtn">SKIP</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="overlay hidden" id="leaderboardMenu" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
+      <div class="dialog">
+        <div class="eyebrow" id="leaderboardEyebrow">Local Records · 5 Levels (01–05)</div>
+        <h1 id="leaderboardTitle">TOP 10<br>TIMES.</h1>
+        <div class="lb-tabs" id="lbTabs"></div>
+        <div class="lb-table-wrap" id="lbBody"></div>
+        <div class="reset-actions">
+          <button id="closeLeaderboard">DONE</button>
+          <button type="button" class="secondary" id="clearBoardBtn">CLEAR BOARD</button>
         </div>
       </div>
     </div>
@@ -95,7 +141,10 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="eyebrow">Run complete</div>
         <h1>YOU<br>MADE IT.</h1>
         <p id="result">All five stages cleared.</p>
-        <button id="again">PLAY AGAIN&nbsp; ↗</button>
+        <div class="reset-actions">
+          <button id="again">PLAY AGAIN&nbsp; ↗</button>
+          <button class="secondary" id="finishLeaderboard">TOP 10</button>
+        </div>
       </div>
     </div>
     <div class="overlay hidden" id="resetMenu" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
@@ -170,7 +219,8 @@ const levels=[
  {name:'STEPPING STONES',spawn:[50,440],platforms:[[0,490,960,50],[125,415,68,18],[255,335,64,18],[385,255,92,18],[545,340,64,18],[675,260,64,18],[805,185,155,18]],spikes:[[205,474,38,16],[330,474,38,16],[460,474,38,16],[590,474,38,16],[720,474,38,16],[845,474,38,16],[417,239,28,16],[845,169,28,16]],goal:[900,129,38,56]},
  {name:'RHYTHM & PRECISION',spawn:[45,440],platforms:[[0,490,960,50],[115,410,60,18],[235,325,60,18],[365,245,60,18],[490,320,88,18],[645,240,58,18],[765,160,58,18],[875,115,85,18]],spikes:[[185,474,38,16],[310,474,38,16],[435,474,38,16],[560,474,38,16],[685,474,38,16],[810,474,38,16],[520,304,28,16]],goal:[905,59,38,56]}
 ];
-let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0;
+const LB_STORAGE_KEY='oma_leaderboard_v1',USER_STORAGE_KEY='oma_last_user';
+let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,pendingRecord=null,viewingBoardKey='1-5',lastSavedId=null,clearConfirm=false;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
 // - Holding jump applies continuous upward boost up to maxBoostTime, scaling jump height smoothly with hold duration.
@@ -206,13 +256,105 @@ function loadLevel(i){level=i;const l=levels[level];player={x:l.spawn[0],y:l.spa
 function resetPlayer(){const spawn=levels[level].spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;}
 function isJumpDown(){return !!(keys[' ']||keys.arrowup||keys.w);}
 function startRobotJump(p){p.vy=jumpStart;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;}
-function restart(){deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(runStart);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');$('resetMenu').classList.add('hidden');$('speedrunMenu').classList.add('hidden');started=true;paused=false;$('pause').classList.add('hidden');}
+function getCategoryKey(s=runStart,e=runEnd){return `${s+1}-${e+1}`;}
+function getCategoryName(key){
+ if(key==='1-3')return '3 Levels (01–03)';
+ if(key==='1-5')return '5 Levels (01–05)';
+ const [a,b]=key.split('-').map(Number);
+ return formatRangeLabel(a-1,b-1);
+}
+function loadAllBoards(){
+ try{return JSON.parse(localStorage.getItem(LB_STORAGE_KEY)||'{}');}
+ catch(_){return {};}
+}
+function saveAllBoards(boards){
+ try{localStorage.setItem(LB_STORAGE_KEY,JSON.stringify(boards));}
+ catch(_){}
+}
+function getBoard(key){
+ const boards=loadAllBoards();
+ return Array.isArray(boards[key])?boards[key]:[];
+}
+function compareEntries(a,b){
+ if(a.timeMs!==b.timeMs)return a.timeMs-b.timeMs;
+ if(a.deaths!==b.deaths)return a.deaths-b.deaths;
+ return (a.id||0)-(b.id||0);
+}
+function getProjectedRank(key,timeMs,attemptCount){
+ const board=getBoard(key);
+ const probe={timeMs,deaths:attemptCount,id:Number.MAX_SAFE_INTEGER};
+ let idx=0;
+ while(idx<board.length && compareEntries(board[idx],probe)<=0)idx++;
+ return idx<10?idx+1:null;
+}
+function addLeaderboardEntry(key,name,timeMs,attemptCount){
+ const boards=loadAllBoards();
+ const board=Array.isArray(boards[key])?boards[key]:[];
+ const cleanName=(name||'').trim().slice(0,16)||'RUNNER';
+ const id=Date.now()+Math.random();
+ board.push({id,name:cleanName,timeMs,deaths:attemptCount});
+ board.sort(compareEntries);
+ boards[key]=board.slice(0,10);
+ saveAllBoards(boards);
+ try{localStorage.setItem(USER_STORAGE_KEY,cleanName);}catch(_){}
+ lastSavedId=id;
+}
+function escapeHtml(str){
+ return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function renderLeaderboard(key){
+ viewingBoardKey=key||getCategoryKey();
+ clearConfirm=false;
+ $('clearBoardBtn').textContent='CLEAR BOARD';
+ const activeKey=getCategoryKey();
+ const tabKeys=['1-3','1-5'];
+ if(!tabKeys.includes(activeKey))tabKeys.push(activeKey);
+ if(!tabKeys.includes(viewingBoardKey))tabKeys.push(viewingBoardKey);
+ $('lbTabs').innerHTML=tabKeys.map(k=>{
+   const shortLabel=k==='1-3'?'3 LEVELS (01–03)':k==='1-5'?'5 LEVELS (01–05)':getCategoryName(k).toUpperCase();
+   return `<button type="button" class="lb-tab${k===viewingBoardKey?' active':''}" data-board="${k}">${shortLabel}</button>`;
+ }).join('');
+ $('lbTabs').querySelectorAll('.lb-tab').forEach(btn=>{
+   btn.onclick=()=>renderLeaderboard(btn.dataset.board);
+ });
+ $('leaderboardEyebrow').textContent='Local Top 10 · '+getCategoryName(viewingBoardKey);
+ const board=getBoard(viewingBoardKey);
+ if(!board.length){
+   $('lbBody').innerHTML='<div class="lb-empty">NO TIMES RECORDED YET.<br>COMPLETE A RUN TO CLAIM #1.</div>';
+   return;
+ }
+ const rows=board.map((entry,i)=>{
+   const isNew=entry.id===lastSavedId;
+   return `<tr class="${isNew?'lb-highlight':''}">
+     <td class="lb-rank${i===0?' top1':''}">#${i+1}</td>
+     <td class="lb-name">${escapeHtml(entry.name)}</td>
+     <td class="lb-num">${formatTime(entry.timeMs/1000)}</td>
+     <td class="lb-num">${entry.deaths}</td>
+   </tr>`;
+ }).join('');
+ $('lbBody').innerHTML=`<table class="lb-table"><thead><tr><th>#</th><th>PLAYER</th><th class="lb-num">TIME</th><th class="lb-num">ATTEMPTS</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function openLeaderboardModal(key){
+ if(started&&!complete)paused=true;
+ $('pause').classList.add('hidden');
+ $('resetMenu').classList.add('hidden');
+ $('speedrunMenu').classList.add('hidden');
+ renderLeaderboard(key||getCategoryKey());
+ $('leaderboardMenu').classList.remove('hidden');
+}
+function closeAllModals(){
+ $('resetMenu').classList.add('hidden');
+ $('speedrunMenu').classList.add('hidden');
+ $('leaderboardMenu').classList.add('hidden');
+ $('recordMenu').classList.add('hidden');
+}
+function restart(){pendingRecord=null;deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(runStart);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');closeAllModals();started=true;paused=false;$('pause').classList.add('hidden');}
 function restartCurrentLevel(){
  const current=level;
  if(current===runStart){elapsed=0;timerStarted=false;}
+ pendingRecord=null;
  loadLevel(current);
- $('resetMenu').classList.add('hidden');
- $('speedrunMenu').classList.add('hidden');
+ closeAllModals();
  $('finish').classList.add('hidden');
  $('start').classList.add('hidden');
  started=true;paused=false;complete=false;
@@ -266,7 +408,20 @@ function update(dt){
      const count=runEnd-runStart+1;
      const runSummary=count===1?`Stage ${String(runStart+1).padStart(2,'0')}`:`Stages ${String(runStart+1).padStart(2,'0')}–${String(runEnd+1).padStart(2,'0')} (${count} ${count===1?'stage':'stages'})`;
      $('result').textContent=`${runSummary} cleared in ${formatTime(elapsed)} with ${deaths} ${deaths===1?'attempt':'attempts'}.`;
-     $('finish').classList.remove('hidden');
+     const catKey=getCategoryKey();
+     const timeMs=Math.round(elapsed*1000);
+     const rank=getProjectedRank(catKey,timeMs,deaths);
+     if(rank!==null){
+       pendingRecord={key:catKey,timeMs,deaths,rank};
+       $('recordEyebrow').textContent=`Top 10 Finish · Rank #${rank} (${getCategoryName(catKey)})`;
+       $('recordSummary').textContent=`${formatTime(timeMs/1000)} · ${deaths} ${deaths===1?'ATTEMPT':'ATTEMPTS'}`;
+       let savedUser='';try{savedUser=localStorage.getItem(USER_STORAGE_KEY)||'';}catch(_){}
+       $('recordNameInput').value=savedUser;
+       $('recordMenu').classList.remove('hidden');
+       setTimeout(()=>{$('recordNameInput').focus();$('recordNameInput').select();},20);
+     }else{
+       $('finish').classList.remove('hidden');
+     }
    }
  }
  if(noticeTimer>0)noticeTimer-=dt;else $('hint').textContent=l.name;
@@ -320,6 +475,11 @@ window.addEventListener('keydown',e=>{
    if(e.key==='Escape'){$('closeSpeedrun').click();}
    return;
  }
+ if(document.activeElement===$('recordNameInput')){
+   if(e.key==='Enter'){e.preventDefault();$('saveRecordBtn').click();}
+   if(e.key==='Escape'){e.preventDefault();$('skipRecordBtn').click();}
+   return;
+ }
  let k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();keys[k]=true;
  if([' ','arrowup','w','a','d','arrowleft','arrowright'].includes(k)&&started&&!paused&&!complete&&level===runStart&&!timerStarted){
    timerStarted=true;
@@ -331,10 +491,11 @@ window.addEventListener('keydown',e=>{
    if(e.shiftKey||complete)restart();
    else restartCurrentLevel();
  }
- if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+ if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')&&$('leaderboardMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
  if(k==='escape'){
    if(!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
    if(!$('speedrunMenu').classList.contains('hidden')){$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;}
+   if(!$('leaderboardMenu').classList.contains('hidden')){$('leaderboardMenu').classList.add('hidden');if(started&&!complete)paused=false;}
  }
 });
 window.addEventListener('keyup',e=>{
@@ -348,7 +509,33 @@ window.addEventListener('keyup',e=>{
 });
 $('play').onclick=restart;$('again').onclick=restart;$('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
 $('startSpeedrun').onclick=()=>{$('speedrunMenu').classList.remove('hidden');};
-$('openSpeedrun').onclick=()=>{if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
+$('startLeaderboard').onclick=()=>openLeaderboardModal();
+$('openLeaderboard').onclick=()=>openLeaderboardModal();
+$('finishLeaderboard').onclick=()=>openLeaderboardModal();
+$('closeLeaderboard').onclick=()=>{$('leaderboardMenu').classList.add('hidden');if(started&&!complete)paused=false;};
+$('clearBoardBtn').onclick=()=>{
+ if(!clearConfirm){clearConfirm=true;$('clearBoardBtn').textContent='CONFIRM CLEAR?';return;}
+ const boards=loadAllBoards();
+ delete boards[viewingBoardKey];
+ saveAllBoards(boards);
+ renderLeaderboard(viewingBoardKey);
+};
+$('saveRecordBtn').onclick=()=>{
+ if(pendingRecord){
+   addLeaderboardEntry(pendingRecord.key,$('recordNameInput').value,pendingRecord.timeMs,pendingRecord.deaths);
+   const savedKey=pendingRecord.key;
+   pendingRecord=null;
+   $('recordMenu').classList.add('hidden');
+   $('finish').classList.remove('hidden');
+   openLeaderboardModal(savedKey);
+ }
+};
+$('skipRecordBtn').onclick=()=>{
+ pendingRecord=null;
+ $('recordMenu').classList.add('hidden');
+ $('finish').classList.remove('hidden');
+};
+$('openSpeedrun').onclick=()=>{if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('leaderboardMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
 $('closeSpeedrun').onclick=()=>{$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;};
 $('preset3').onclick=()=>setRunRange(0,2);
 $('preset5').onclick=()=>setRunRange(0,4);
