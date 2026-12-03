@@ -233,7 +233,7 @@ const levels=[
  {name:'RHYTHM & PRECISION',spawn:[45,440],platforms:[[0,490,960,50],[115,410,60,18],[235,325,60,18],[365,245,60,18],[490,320,88,18],[645,240,58,18],[765,160,58,18],[875,115,85,18]],spikes:[[185,474,38,16],[310,474,38,16],[435,474,38,16],[560,474,38,16],[685,474,38,16],[810,474,38,16],[520,304,28,16]],goal:[905,59,38,56]}
 ];
 const LB_STORAGE_KEY='oma_leaderboard_v1',USER_STORAGE_KEY='oma_last_user',ADMIN_PIN_HASH='329a697fe1f644a8cee26b1f08020c8aa005027ec7cb19145ad60dd7abde653b';
-let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,pendingRecord=null,viewingBoardKey='1-5',lastSavedId=null,clearConfirm=false;
+let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,pendingRecord=null,viewingBoardKey='1-5',lastSavedId=null,clearConfirm=false,returnToFinishAfterLb=false;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
 // - Holding jump applies continuous upward boost up to maxBoostTime, scaling jump height smoothly with hold duration.
@@ -318,14 +318,16 @@ function escapeHtml(str){
 function sha256Hex(str){
  const K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
  const bytes=new TextEncoder().encode(str),bitLen=bytes.length*8;
- const words=[];
+ const totalWords=(((bitLen+64)>>9)<<4)+16;
+ const words=new Uint32Array(totalWords);
  for(let i=0;i<bytes.length;i++)words[i>>2]|=bytes[i]<<(24-(i%4)*8);
  words[bitLen>>5]|=0x80<<(24-(bitLen%32));
- words[(((bitLen+64)>>9)<<4)+15]=bitLen;
+ words[totalWords-1]=bitLen;
  let H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];
  const r=(n,x)=>(x>>>n)|(x<<(32-n));
  for(let i=0;i<words.length;i+=16){
-   const W=words.slice(i,i+16);
+   const W=new Uint32Array(64);
+   W.set(words.subarray(i,i+16));
    for(let t=16;t<64;t++){
      const s0=r(7,W[t-15])^r(18,W[t-15])^(W[t-15]>>>3);
      const s1=r(17,W[t-2])^r(19,W[t-2])^(W[t-2]>>>10);
@@ -379,11 +381,13 @@ function renderLeaderboard(key){
  }).join('');
  $('lbBody').innerHTML=`<table class="lb-table"><thead><tr><th>#</th><th>PLAYER</th><th class="lb-num">TIME</th><th class="lb-num">ATTEMPTS</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
-function openLeaderboardModal(key){
+function openLeaderboardModal(key,fromFinish=false){
  if(started&&!complete)paused=true;
+ returnToFinishAfterLb=fromFinish;
  $('pause').classList.add('hidden');
  $('resetMenu').classList.add('hidden');
  $('speedrunMenu').classList.add('hidden');
+ if(fromFinish)$('finish').classList.add('hidden');
  renderLeaderboard(key||getCategoryKey());
  $('leaderboardMenu').classList.remove('hidden');
 }
@@ -393,11 +397,12 @@ function closeAllModals(){
  $('leaderboardMenu').classList.add('hidden');
  $('recordMenu').classList.add('hidden');
 }
-function restart(){pendingRecord=null;deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(runStart);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');closeAllModals();started=true;paused=false;$('pause').classList.add('hidden');}
+function restart(){pendingRecord=null;returnToFinishAfterLb=false;deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(runStart);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');closeAllModals();started=true;paused=false;$('pause').classList.add('hidden');}
 function restartCurrentLevel(){
  const current=level;
  if(current===runStart){elapsed=0;timerStarted=false;}
  pendingRecord=null;
+ returnToFinishAfterLb=false;
  loadLevel(current);
  closeAllModals();
  $('finish').classList.add('hidden');
@@ -545,7 +550,7 @@ window.addEventListener('keydown',e=>{
  if(k==='escape'){
    if(!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
    if(!$('speedrunMenu').classList.contains('hidden')){$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;}
-   if(!$('leaderboardMenu').classList.contains('hidden')){$('leaderboardMenu').classList.add('hidden');if(started&&!complete)paused=false;}
+   if(!$('leaderboardMenu').classList.contains('hidden')){$('leaderboardMenu').classList.add('hidden');if(returnToFinishAfterLb){returnToFinishAfterLb=false;$('finish').classList.remove('hidden');}else if(started&&!complete)paused=false;}
  }
 });
 window.addEventListener('keyup',e=>{
@@ -561,8 +566,8 @@ $('play').onclick=restart;$('again').onclick=restart;$('resume').onclick=()=>{pa
 $('startSpeedrun').onclick=()=>{$('speedrunMenu').classList.remove('hidden');};
 $('startLeaderboard').onclick=()=>openLeaderboardModal();
 $('openLeaderboard').onclick=()=>openLeaderboardModal();
-$('finishLeaderboard').onclick=()=>openLeaderboardModal();
-$('closeLeaderboard').onclick=()=>{$('leaderboardMenu').classList.add('hidden');if(started&&!complete)paused=false;};
+$('finishLeaderboard').onclick=()=>openLeaderboardModal(undefined,true);
+$('closeLeaderboard').onclick=()=>{$('leaderboardMenu').classList.add('hidden');if(returnToFinishAfterLb){returnToFinishAfterLb=false;$('finish').classList.remove('hidden');}else if(started&&!complete)paused=false;};
 $('clearBoardBtn').onclick=()=>{
  $('lbDefaultActions').classList.add('hidden');
  $('adminClearBox').classList.remove('hidden');
@@ -589,8 +594,7 @@ $('saveRecordBtn').onclick=()=>{
    const savedKey=pendingRecord.key;
    pendingRecord=null;
    $('recordMenu').classList.add('hidden');
-   $('finish').classList.remove('hidden');
-   openLeaderboardModal(savedKey);
+   openLeaderboardModal(savedKey,true);
  }
 };
 $('skipRecordBtn').onclick=()=>{
