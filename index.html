@@ -53,7 +53,7 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .sr-input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .sr-apply{padding:9px 14px;font:11px 'DM Mono',monospace;letter-spacing:.8px;white-space:nowrap}
 .sr-error{font:11px 'DM Mono',monospace;color:var(--danger);min-height:14px}
-.lb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 12px}
+.lb-tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:14px 0 12px}
 .lb-tab{background:#202629;color:var(--muted);border:1px solid #353e43;padding:6px 10px;font:10px 'DM Mono',monospace;letter-spacing:.8px}
 .lb-tab:hover{background:#283034;color:var(--text);transform:none}
 .lb-tab.active{background:var(--accent);color:#171b13;border-color:var(--accent);font-weight:700}
@@ -186,9 +186,10 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
     </div>
     <div class="overlay hidden" id="leaderboardMenu" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
       <div class="dialog">
-        <div class="eyebrow" id="leaderboardEyebrow">Local Records · 5 Levels (01–05)</div>
+        <div class="eyebrow" id="leaderboardEyebrow">Global Top 10 · All 11 (01–11)</div>
         <h1 id="leaderboardTitle">TOP 10<br>TIMES.</h1>
-        <div class="lb-tabs" id="lbTabs"></div>
+        <div class="lb-tabs" id="lbModeTabs" style="margin-bottom:6px"></div>
+        <div class="lb-tabs" id="lbTabs" style="margin-top:0"></div>
         <div class="lb-table-wrap" id="lbBody"></div>
         <div class="reset-actions" id="lbDefaultActions">
           <button id="closeLeaderboard">DONE</button>
@@ -515,18 +516,34 @@ async function handleRunSubmission(catKey,timeMs,attemptCount){
 function escapeHtml(str){
  return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
+function buildCategoryKey(rangePart,modePart){
+ return modePart==='standard'?rangePart:`${rangePart}:${modePart}`;
+}
 async function renderLeaderboard(key){
  viewingBoardKey=key||getCategoryKey();
- const activeKey=getCategoryKey();
- const tabKeys=['1-5','6-10','11-11','1-11'];
- if(!tabKeys.includes(activeKey))tabKeys.push(activeKey);
- if(!tabKeys.includes(viewingBoardKey))tabKeys.push(viewingBoardKey);
- $('lbTabs').innerHTML=tabKeys.map(k=>{
-   const shortLabel=k==='1-5'?'01–05':k==='6-10'?'06–10':k==='11-11'?'11':k==='1-11'?'ALL 11':getCategoryName(k).toUpperCase();
-   return `<button type="button" class="lb-tab${k===viewingBoardKey?' active':''}" data-board="${k}">${shortLabel}</button>`;
+ const [viewRange,rawMode]=viewingBoardKey.split(':');
+ const viewMode=rawMode||'standard';
+ const [activeRange]=getCategoryKey().split(':');
+
+ const modes=[
+   {id:'standard',label:'STANDARD'},
+   {id:'lowg',label:'LOW GRAVITY'},
+   {id:'mirror',label:'MIRROR'}
+ ];
+ $('lbModeTabs').innerHTML=modes.map(m=>`<button type="button" class="lb-tab${m.id===viewMode?' active':''}" data-mode="${m.id}">${m.label}</button>`).join('');
+ $('lbModeTabs').querySelectorAll('.lb-tab').forEach(btn=>{
+   btn.onclick=()=>renderLeaderboard(buildCategoryKey(viewRange,btn.dataset.mode));
+ });
+
+ const rangeKeys=['1-5','6-10','11-11','1-11'];
+ if(!rangeKeys.includes(activeRange))rangeKeys.push(activeRange);
+ if(!rangeKeys.includes(viewRange))rangeKeys.push(viewRange);
+ $('lbTabs').innerHTML=rangeKeys.map(r=>{
+   const shortLabel=r==='1-5'?'01–05':r==='6-10'?'06–10':r==='11-11'?'11':r==='1-11'?'ALL 11':getCategoryName(r).toUpperCase();
+   return `<button type="button" class="lb-tab${r===viewRange?' active':''}" data-range="${r}">${shortLabel}</button>`;
  }).join('');
  $('lbTabs').querySelectorAll('.lb-tab').forEach(btn=>{
-   btn.onclick=()=>renderLeaderboard(btn.dataset.board);
+   btn.onclick=()=>renderLeaderboard(buildCategoryKey(btn.dataset.range,viewMode));
  });
  $('leaderboardEyebrow').textContent='Global Top 10 · '+getCategoryName(viewingBoardKey);
  $('lbBody').innerHTML='<div class="lb-empty">LOADING GLOBAL TIMES...</div>';
