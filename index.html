@@ -74,6 +74,12 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .admin-box.hidden{display:none}
 .admin-row{display:flex;gap:8px;align-items:center}
 .admin-row input{flex:1;min-width:0;text-align:center;letter-spacing:1.5px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.auth-form{display:flex;flex-direction:column;gap:10px;max-width:320px;margin:0 auto 14px;text-align:left}
+.auth-form input{width:100%;font-size:13px;padding:10px 12px}
+.auth-field label{display:block;font:10px 'DM Mono',monospace;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
+.auth-status{font:11px 'DM Mono',monospace;color:var(--accent);min-height:14px;text-align:center}
+.reset-trigger.signed-in{border-color:#4b5c2b;color:var(--accent)}
 .secondary{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:8px}
 .secondary:hover{background:#252b2e}
 .bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:13px;color:var(--muted);font:11px 'DM Mono',monospace;flex-wrap:wrap}
@@ -94,6 +100,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="stat">Stage<b id="stage">01 / 10</b></div>
       </div>
       <div class="header-actions">
+        <button class="reset-trigger" id="openAuth" aria-haspopup="dialog" aria-controls="authMenu">LOG IN</button>
         <button class="reset-trigger" id="openLeaderboard" aria-haspopup="dialog" aria-controls="leaderboardMenu">TOP 10</button>
         <button class="reset-trigger" id="openSpeedrun" aria-haspopup="dialog" aria-controls="speedrunMenu">SPEEDRUN</button>
         <button class="reset-trigger" id="openReset" aria-haspopup="dialog" aria-controls="resetMenu">RESET RUN</button>
@@ -109,22 +116,65 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <p>It's not a long game. It's just one more jump, then one more, then one more.</p>
         <div class="reset-actions">
           <button id="play">START RUN&nbsp; ↗</button>
+          <button class="secondary" id="startAuth">LOG IN</button>
           <button class="secondary" id="startSpeedrun">RUN OPTIONS</button>
           <button class="secondary" id="startLeaderboard">TOP 10</button>
         </div>
       </div>
     </div>
+    <div class="overlay hidden" id="authMenu" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="dialog">
+        <div class="eyebrow" id="authEyebrow">Global Leaderboard Account</div>
+        <h1 id="authTitle">PLAYER<br>LOGIN.</h1>
+        <div id="authSignedOutView">
+          <div class="auth-tabs">
+            <button type="button" class="sr-opt active" id="tabLogin">LOG IN</button>
+            <button type="button" class="sr-opt" id="tabSignup">CREATE ACCOUNT</button>
+          </div>
+          <div class="auth-form">
+            <div class="auth-field hidden" id="authUserField">
+              <label for="authUsername">USERNAME (SHOWN ON LEADERBOARD)</label>
+              <input type="text" id="authUsername" class="sr-input" maxlength="16" placeholder="e.g. DARWIN" autocomplete="username">
+            </div>
+            <div class="auth-field">
+              <label for="authEmail">EMAIL</label>
+              <input type="email" id="authEmail" class="sr-input" placeholder="you@example.com" autocomplete="email">
+            </div>
+            <div class="auth-field">
+              <label for="authPassword">PASSWORD (MIN 6 CHARS)</label>
+              <input type="password" id="authPassword" class="sr-input" placeholder="••••••••" autocomplete="current-password">
+            </div>
+            <div class="sr-error" id="authError" aria-live="polite" style="text-align:center"></div>
+            <div class="auth-status" id="authStatus" aria-live="polite"></div>
+          </div>
+          <div class="reset-actions">
+            <button type="button" id="submitAuthBtn">LOG IN</button>
+            <button type="button" class="secondary" id="closeAuthBtn">CANCEL</button>
+          </div>
+        </div>
+        <div id="authSignedInView" class="hidden">
+          <div class="rec-stat" id="signedInBadge">@RUNNER</div>
+          <p id="signedInEmail" style="margin-top:6px">Signed in and ready to post global times.</p>
+          <div class="reset-actions">
+            <button type="button" id="signOutBtn">SIGN OUT</button>
+            <button type="button" class="secondary" id="closeAuthSignedInBtn">DONE</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="overlay hidden" id="recordMenu" role="dialog" aria-modal="true" aria-labelledby="recordTitle">
       <div class="dialog">
-        <div class="eyebrow" id="recordEyebrow">Top 10 Finish · Rank #1</div>
+        <div class="eyebrow" id="recordEyebrow">Global Leaderboard</div>
         <h1 id="recordTitle">NEW<br>RECORD.</h1>
         <div class="rec-stat" id="recordSummary">00:00.0 · 0 ATTEMPTS</div>
-        <div class="rec-form">
-          <input type="text" id="recordNameInput" class="sr-input" maxlength="16" placeholder="ENTER USERNAME" aria-label="Username for Top 10 leaderboard">
-          <div class="reset-actions">
-            <button id="saveRecordBtn">SAVE TO TOP 10</button>
-            <button type="button" class="secondary" id="skipRecordBtn">SKIP</button>
-          </div>
+        <p id="recordDesc" style="margin:0 auto 18px">Log in to post your time to the global Top 10.</p>
+        <div class="reset-actions" id="recordGuestActions">
+          <button type="button" id="recordLoginBtn">LOG IN / SIGN UP</button>
+          <button type="button" class="secondary" id="skipRecordBtn">SKIP</button>
+        </div>
+        <div class="reset-actions hidden" id="recordSavedActions">
+          <button type="button" id="recordViewLbBtn">VIEW TOP 10</button>
+          <button type="button" class="secondary" id="recordContinueBtn">CONTINUE</button>
         </div>
       </div>
     </div>
@@ -222,7 +272,13 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
     <div><kbd>R</kbd> stage <kbd>⇧R</kbd> full reset <kbd>P</kbd> pause</div>
   </footer>
 </main>
-<script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://jicqlvjfbnazuzejduxd.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_RxJN03izZ0jdGDshZez2UA_SvHgZnyl';
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
 (() => {
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -239,7 +295,8 @@ const levels=[
  {name:'PENDULUM',spawn:[45,440],platforms:[[0,490,960,50],[125,415,75,18],[555,220,75,18],[875,130,85,18]],movingPlatforms:[{x:235,y:355,w:75,h:18,dx:85,dy:0,speed:2.2,phase:0},{x:430,y:295,w:75,h:18,dx:0,dy:-75,speed:2.3,phase:1.1},{x:675,y:220,w:75,h:18,dx:95,dy:-55,speed:2.3,phase:0.4}],spikes:[[190,474,770,16]],movingSpikes:[{x:578,y:145,w:28,h:16,dx:0,dy:58,speed:2.8,phase:0}],goal:[905,74,38,56]},
  {name:'CLOCKWORK FINALE',spawn:[45,440],platforms:[[0,490,960,50],[115,415,65,18],[405,290,125,18],[865,110,95,18]],movingPlatforms:[{x:215,y:350,w:70,h:18,dx:85,dy:0,speed:2.4,phase:0},{x:570,y:315,w:68,h:18,dx:0,dy:-125,speed:2.3,phase:0.8},{x:680,y:175,w:68,h:18,dx:80,dy:-35,speed:2.5,phase:1.9}],spikes:[[185,474,775,16]],movingSpikes:[{x:410,y:274,w:28,h:16,dx:88,dy:0,speed:2.9,phase:0.5}],goal:[905,54,38,56]}
 ];
-const LB_STORAGE_KEY='oma_leaderboard_v1',USER_STORAGE_KEY='oma_last_user',ADMIN_PIN_HASH='329a697fe1f644a8cee26b1f08020c8aa005027ec7cb19145ad60dd7abde653b';
+const ADMIN_PIN_HASH='329a697fe1f644a8cee26b1f08020c8aa005027ec7cb19145ad60dd7abde653b';
+let currentUser=null,authMode='login',postAuthAction=null;
 let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,levelClock=0,activeMovers=[],activeHazards=[],pendingRecord=null,viewingBoardKey='1-10',lastSavedId=null,clearConfirm=false,returnToFinishAfterLb=false;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
@@ -301,41 +358,120 @@ function getCategoryName(key){
  const [a,b]=key.split('-').map(Number);
  return formatRangeLabel(a-1,b-1);
 }
-function loadAllBoards(){
- try{return JSON.parse(localStorage.getItem(LB_STORAGE_KEY)||'{}');}
- catch(_){return {};}
+function getDisplayUsername(user){
+ if(!user)return 'RUNNER';
+ const meta=user.user_metadata||{};
+ if(meta.username&&String(meta.username).trim())return String(meta.username).trim().slice(0,16);
+ if(user.email)return user.email.split('@')[0].slice(0,16);
+ return 'RUNNER';
 }
-function saveAllBoards(boards){
- try{localStorage.setItem(LB_STORAGE_KEY,JSON.stringify(boards));}
- catch(_){}
+function syncAuthUI(){
+ const loggedIn=!!currentUser;
+ const uname=getDisplayUsername(currentUser);
+ $('openAuth').textContent=loggedIn?`@${uname}`:'LOG IN';
+ $('openAuth').classList.toggle('signed-in',loggedIn);
+ $('startAuth').textContent=loggedIn?`@${uname}`:'LOG IN';
+ $('authSignedOutView').classList.toggle('hidden',loggedIn);
+ $('authSignedInView').classList.toggle('hidden',!loggedIn);
+ if(loggedIn){
+   $('authTitle').innerHTML='PLAYER<br>PROFILE.';
+   $('signedInBadge').textContent=`@${uname}`;
+   $('signedInEmail').textContent=`Signed in as ${currentUser.email}. Your personal bests sync automatically.`;
+ }else{
+   setAuthMode(authMode);
+ }
 }
-function getBoard(key){
- const boards=loadAllBoards();
- return Array.isArray(boards[key])?boards[key]:[];
+function setAuthMode(mode){
+ authMode=mode;
+ const isSignup=mode==='signup';
+ $('tabLogin').classList.toggle('active',!isSignup);
+ $('tabSignup').classList.toggle('active',isSignup);
+ $('authUserField').classList.toggle('hidden',!isSignup);
+ $('authTitle').innerHTML=isSignup?'CREATE<br>ACCOUNT.':'PLAYER<br>LOGIN.';
+ $('submitAuthBtn').textContent=isSignup?'CREATE ACCOUNT':'LOG IN';
+ $('authPassword').setAttribute('autocomplete',isSignup?'new-password':'current-password');
+ $('authError').textContent='';
+ $('authStatus').textContent='';
 }
-function compareEntries(a,b){
- if(a.timeMs!==b.timeMs)return a.timeMs-b.timeMs;
- if(a.deaths!==b.deaths)return a.deaths-b.deaths;
- return (a.id||0)-(b.id||0);
+function openAuthModal(onSuccess=null){
+ if(started&&!complete)paused=true;
+ postAuthAction=onSuccess;
+ $('pause').classList.add('hidden');
+ $('resetMenu').classList.add('hidden');
+ $('speedrunMenu').classList.add('hidden');
+ $('leaderboardMenu').classList.add('hidden');
+ $('recordMenu').classList.add('hidden');
+ syncAuthUI();
+ $('authMenu').classList.remove('hidden');
+ if(!currentUser){
+   setTimeout(()=>(authMode==='signup'?$('authUsername'):$('authEmail')).focus(),20);
+ }
 }
-function getProjectedRank(key,timeMs,attemptCount){
- const board=getBoard(key);
- const probe={timeMs,deaths:attemptCount,id:Number.MAX_SAFE_INTEGER};
- let idx=0;
- while(idx<board.length && compareEntries(board[idx],probe)<=0)idx++;
- return idx<10?idx+1:null;
+function closeAuthModal(){
+ $('authMenu').classList.add('hidden');
+ postAuthAction=null;
+ if(started&&!complete)paused=false;
 }
-function addLeaderboardEntry(key,name,timeMs,attemptCount){
- const boards=loadAllBoards();
- const board=Array.isArray(boards[key])?boards[key]:[];
- const cleanName=(name||'').trim().slice(0,16)||'RUNNER';
- const id=Date.now()+Math.random();
- board.push({id,name:cleanName,timeMs,deaths:attemptCount});
- board.sort(compareEntries);
- boards[key]=board.slice(0,10);
- saveAllBoards(boards);
- try{localStorage.setItem(USER_STORAGE_KEY,cleanName);}catch(_){}
- lastSavedId=id;
+async function submitGlobalScore(catKey,timeMs,attemptCount){
+ if(!currentUser)return {status:'guest'};
+ const username=getDisplayUsername(currentUser);
+ const {data:existing,error:fetchErr}=await supabase
+   .from('leaderboard')
+   .select('time_ms,deaths')
+   .eq('user_id',currentUser.id)
+   .eq('category',catKey)
+   .maybeSingle();
+ if(fetchErr)return {status:'error',message:fetchErr.message};
+ const isBetter=!existing || timeMs<existing.time_ms || (timeMs===existing.time_ms && attemptCount<existing.deaths);
+ if(!isBetter){
+   return {status:'not_pb',bestMs:existing.time_ms};
+ }
+ const {error:upsertErr}=await supabase
+   .from('leaderboard')
+   .upsert({
+     user_id:currentUser.id,
+     username,
+     category:catKey,
+     time_ms:timeMs,
+     deaths:attemptCount
+   },{onConflict:'user_id,category'});
+ if(upsertErr)return {status:'error',message:upsertErr.message};
+ lastSavedId=currentUser.id;
+ return {status:'saved',isFirst:!existing};
+}
+async function handleRunSubmission(catKey,timeMs,attemptCount){
+ pendingRecord={key:catKey,timeMs,deaths:attemptCount};
+ $('recordSummary').textContent=`${formatTime(timeMs/1000)} · ${attemptCount} ${attemptCount===1?'ATTEMPT':'ATTEMPTS'}`;
+ if(!currentUser){
+   $('recordEyebrow').textContent=`Account Required · ${getCategoryName(catKey)}`;
+   $('recordTitle').innerHTML='LOG IN TO<br>POST TIME.';
+   $('recordDesc').textContent='Sign in or create a free account to submit your run to the global leaderboard.';
+   $('recordGuestActions').classList.remove('hidden');
+   $('recordSavedActions').classList.add('hidden');
+   $('recordMenu').classList.remove('hidden');
+   return;
+ }
+ $('recordEyebrow').textContent=`Syncing · ${getCategoryName(catKey)}`;
+ $('recordTitle').innerHTML='POSTING<br>SCORE...';
+ $('recordDesc').textContent=`Uploading as @${getDisplayUsername(currentUser)}...`;
+ $('recordGuestActions').classList.add('hidden');
+ $('recordSavedActions').classList.add('hidden');
+ $('recordMenu').classList.remove('hidden');
+ const res=await submitGlobalScore(catKey,timeMs,attemptCount);
+ if(res.status==='saved'){
+   $('recordEyebrow').textContent=`Personal Best · ${getCategoryName(catKey)}`;
+   $('recordTitle').innerHTML=res.isFirst?'TIME<br>POSTED.':'NEW<br>RECORD.';
+   $('recordDesc').textContent=`Saved to the global leaderboard under @${getDisplayUsername(currentUser)}.`;
+ }else if(res.status==='not_pb'){
+   $('recordEyebrow').textContent=`Personal Best Kept · ${getCategoryName(catKey)}`;
+   $('recordTitle').innerHTML='RUN<br>COMPLETE.';
+   $('recordDesc').textContent=`Your faster personal best (${formatTime(res.bestMs/1000)}) remains on the board.`;
+ }else{
+   $('recordEyebrow').textContent='Sync Error';
+   $('recordTitle').innerHTML='UPLOAD<br>FAILED.';
+   $('recordDesc').textContent=res.message||'Could not reach Supabase.';
+ }
+ $('recordSavedActions').classList.remove('hidden');
 }
 function escapeHtml(str){
  return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -375,7 +511,7 @@ function closeAdminClear(){
  $('adminPinInput').value='';
  $('adminPinError').textContent='';
 }
-function renderLeaderboard(key){
+async function renderLeaderboard(key){
  viewingBoardKey=key||getCategoryKey();
  closeAdminClear();
  const activeKey=getCategoryKey();
@@ -389,18 +525,31 @@ function renderLeaderboard(key){
  $('lbTabs').querySelectorAll('.lb-tab').forEach(btn=>{
    btn.onclick=()=>renderLeaderboard(btn.dataset.board);
  });
- $('leaderboardEyebrow').textContent='Local Top 10 · '+getCategoryName(viewingBoardKey);
- const board=getBoard(viewingBoardKey);
- if(!board.length){
-   $('lbBody').innerHTML='<div class="lb-empty">NO TIMES RECORDED YET.<br>COMPLETE A RUN TO CLAIM #1.</div>';
+ $('leaderboardEyebrow').textContent='Global Top 10 · '+getCategoryName(viewingBoardKey);
+ $('lbBody').innerHTML='<div class="lb-empty">LOADING GLOBAL TIMES...</div>';
+ const requestedKey=viewingBoardKey;
+ const {data:board,error}=await supabase
+   .from('leaderboard')
+   .select('user_id,username,time_ms,deaths')
+   .eq('category',requestedKey)
+   .order('time_ms',{ascending:true})
+   .order('deaths',{ascending:true})
+   .limit(10);
+ if(viewingBoardKey!==requestedKey)return;
+ if(error){
+   $('lbBody').innerHTML=`<div class="lb-empty">COULD NOT LOAD LEADERBOARD.<br>${escapeHtml(error.message)}</div>`;
+   return;
+ }
+ if(!board||!board.length){
+   $('lbBody').innerHTML='<div class="lb-empty">NO GLOBAL TIMES RECORDED YET.<br>LOG IN &amp; COMPLETE A RUN TO CLAIM #1.</div>';
    return;
  }
  const rows=board.map((entry,i)=>{
-   const isNew=entry.id===lastSavedId;
-   return `<tr class="${isNew?'lb-highlight':''}">
+   const isMine=(currentUser&&entry.user_id===currentUser.id)||entry.user_id===lastSavedId;
+   return `<tr class="${isMine?'lb-highlight':''}">
      <td class="lb-rank${i===0?' top1':''}">#${i+1}</td>
-     <td class="lb-name">${escapeHtml(entry.name)}</td>
-     <td class="lb-num">${formatTime(entry.timeMs/1000)}</td>
+     <td class="lb-name">${escapeHtml(entry.username)}</td>
+     <td class="lb-num">${formatTime(entry.time_ms/1000)}</td>
      <td class="lb-num">${entry.deaths}</td>
    </tr>`;
  }).join('');
@@ -421,6 +570,7 @@ function closeAllModals(){
  $('speedrunMenu').classList.add('hidden');
  $('leaderboardMenu').classList.add('hidden');
  $('recordMenu').classList.add('hidden');
+ $('authMenu').classList.add('hidden');
 }
 function restart(){pendingRecord=null;returnToFinishAfterLb=false;deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(runStart);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');closeAllModals();started=true;paused=false;$('pause').classList.add('hidden');}
 function restartCurrentLevel(){
@@ -503,18 +653,7 @@ function update(dt){
      $('result').textContent=`${runSummary} cleared in ${formatTime(elapsed)} with ${deaths} ${deaths===1?'attempt':'attempts'}.`;
      const catKey=getCategoryKey();
      const timeMs=Math.round(elapsed*1000);
-     const rank=getProjectedRank(catKey,timeMs,deaths);
-     if(rank!==null){
-       pendingRecord={key:catKey,timeMs,deaths,rank};
-       $('recordEyebrow').textContent=`Top 10 Finish · Rank #${rank} (${getCategoryName(catKey)})`;
-       $('recordSummary').textContent=`${formatTime(timeMs/1000)} · ${deaths} ${deaths===1?'ATTEMPT':'ATTEMPTS'}`;
-       let savedUser='';try{savedUser=localStorage.getItem(USER_STORAGE_KEY)||'';}catch(_){}
-       $('recordNameInput').value=savedUser;
-       $('recordMenu').classList.remove('hidden');
-       setTimeout(()=>{$('recordNameInput').focus();$('recordNameInput').select();},20);
-     }else{
-       $('finish').classList.remove('hidden');
-     }
+     handleRunSubmission(catKey,timeMs,deaths);
    }
  }
  if(noticeTimer>0)noticeTimer-=dt;else $('hint').textContent=l.name;
@@ -597,9 +736,9 @@ window.addEventListener('keydown',e=>{
    if(e.key==='Escape'){$('closeSpeedrun').click();}
    return;
  }
- if(document.activeElement===$('recordNameInput')){
-   if(e.key==='Enter'){e.preventDefault();$('saveRecordBtn').click();}
-   if(e.key==='Escape'){e.preventDefault();$('skipRecordBtn').click();}
+ if([$('authUsername'),$('authEmail'),$('authPassword')].includes(document.activeElement)){
+   if(e.key==='Enter'){e.preventDefault();$('submitAuthBtn').click();}
+   if(e.key==='Escape'){e.preventDefault();closeAuthModal();}
    return;
  }
  if(document.activeElement===$('adminPinInput')){
@@ -618,8 +757,9 @@ window.addEventListener('keydown',e=>{
    if(e.shiftKey||complete)restart();
    else restartCurrentLevel();
  }
- if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')&&$('leaderboardMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+ if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')&&$('leaderboardMenu').classList.contains('hidden')&&$('authMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
  if(k==='escape'){
+   if(!$('authMenu').classList.contains('hidden')){closeAuthModal();}
    if(!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
    if(!$('speedrunMenu').classList.contains('hidden')){$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;}
    if(!$('leaderboardMenu').classList.contains('hidden')){$('leaderboardMenu').classList.add('hidden');if(returnToFinishAfterLb){returnToFinishAfterLb=false;$('finish').classList.remove('hidden');}else if(started&&!complete)paused=false;}
@@ -640,6 +780,54 @@ $('startLeaderboard').onclick=()=>openLeaderboardModal();
 $('openLeaderboard').onclick=()=>openLeaderboardModal();
 $('finishLeaderboard').onclick=()=>openLeaderboardModal(undefined,true);
 $('closeLeaderboard').onclick=()=>{$('leaderboardMenu').classList.add('hidden');if(returnToFinishAfterLb){returnToFinishAfterLb=false;$('finish').classList.remove('hidden');}else if(started&&!complete)paused=false;};
+$('openAuth').onclick=()=>openAuthModal();
+$('startAuth').onclick=()=>openAuthModal();
+$('closeAuthBtn').onclick=closeAuthModal;
+$('closeAuthSignedInBtn').onclick=closeAuthModal;
+$('tabLogin').onclick=()=>setAuthMode('login');
+$('tabSignup').onclick=()=>setAuthMode('signup');
+$('submitAuthBtn').onclick=async()=>{
+ const email=$('authEmail').value.trim();
+ const password=$('authPassword').value;
+ const username=$('authUsername').value.trim().slice(0,16);
+ $('authError').textContent='';
+ $('authStatus').textContent='';
+ if(!email||!password){$('authError').textContent='ENTER EMAIL AND PASSWORD';return;}
+ if(authMode==='signup'){
+   if(!username){$('authError').textContent='ENTER A USERNAME';return;}
+   if(password.length<6){$('authError').textContent='PASSWORD MUST BE AT LEAST 6 CHARS';return;}
+   $('submitAuthBtn').disabled=true;
+   $('authStatus').textContent='CREATING ACCOUNT...';
+   const {data,error}=await supabase.auth.signUp({
+     email,
+     password,
+     options:{data:{username}}
+   });
+   $('submitAuthBtn').disabled=false;
+   if(error){$('authStatus').textContent='';$('authError').textContent=error.message.toUpperCase();return;}
+   if(!data.session){
+     $('authStatus').textContent='CHECK YOUR EMAIL TO CONFIRM, THEN LOG IN.';
+     return;
+   }
+   currentUser=data.user;
+ }else{
+   $('submitAuthBtn').disabled=true;
+   $('authStatus').textContent='SIGNING IN...';
+   const {data,error}=await supabase.auth.signInWithPassword({email,password});
+   $('submitAuthBtn').disabled=false;
+   if(error){$('authStatus').textContent='';$('authError').textContent=error.message.toUpperCase();return;}
+   currentUser=data.user;
+ }
+ syncAuthUI();
+ const cb=postAuthAction;
+ closeAuthModal();
+ if(cb)cb();
+};
+$('signOutBtn').onclick=async()=>{
+ await supabase.auth.signOut();
+ currentUser=null;
+ syncAuthUI();
+};
 $('clearBoardBtn').onclick=()=>{
  $('lbDefaultActions').classList.add('hidden');
  $('adminClearBox').classList.remove('hidden');
@@ -648,32 +836,50 @@ $('clearBoardBtn').onclick=()=>{
  setTimeout(()=>$('adminPinInput').focus(),20);
 };
 $('cancelClearBtn').onclick=closeAdminClear;
-$('confirmClearBtn').onclick=()=>{
+$('confirmClearBtn').onclick=async()=>{
  const entered=$('adminPinInput').value.trim();
  if(sha256Hex(entered)!==ADMIN_PIN_HASH){
    $('adminPinError').textContent='INCORRECT ADMIN CODE';
    $('adminPinInput').select();
    return;
  }
- const boards=loadAllBoards();
- delete boards[viewingBoardKey];
- saveAllBoards(boards);
+ const {error}=await supabase.from('leaderboard').delete().eq('category',viewingBoardKey);
+ if(error){
+   $('adminPinError').textContent=error.message.toUpperCase();
+   return;
+ }
  renderLeaderboard(viewingBoardKey);
 };
-$('saveRecordBtn').onclick=()=>{
- if(pendingRecord){
-   addLeaderboardEntry(pendingRecord.key,$('recordNameInput').value,pendingRecord.timeMs,pendingRecord.deaths);
-   const savedKey=pendingRecord.key;
-   pendingRecord=null;
-   $('recordMenu').classList.add('hidden');
-   openLeaderboardModal(savedKey,true);
- }
+$('recordLoginBtn').onclick=()=>{
+ const rec=pendingRecord;
+ openAuthModal(()=>{
+   if(rec)handleRunSubmission(rec.key,rec.timeMs,rec.deaths);
+ });
 };
 $('skipRecordBtn').onclick=()=>{
  pendingRecord=null;
  $('recordMenu').classList.add('hidden');
  $('finish').classList.remove('hidden');
 };
+$('recordViewLbBtn').onclick=()=>{
+ const savedKey=pendingRecord?pendingRecord.key:getCategoryKey();
+ pendingRecord=null;
+ $('recordMenu').classList.add('hidden');
+ openLeaderboardModal(savedKey,true);
+};
+$('recordContinueBtn').onclick=()=>{
+ pendingRecord=null;
+ $('recordMenu').classList.add('hidden');
+ $('finish').classList.remove('hidden');
+};
+supabase.auth.getSession().then(({data})=>{
+ currentUser=data&&data.session?data.session.user:null;
+ syncAuthUI();
+});
+supabase.auth.onAuthStateChange((_event,session)=>{
+ currentUser=session?session.user:null;
+ syncAuthUI();
+});
 $('openSpeedrun').onclick=()=>{if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('leaderboardMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
 $('closeSpeedrun').onclick=()=>{$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;};
 $('preset3').onclick=()=>setRunRange(0,2);
