@@ -136,7 +136,7 @@ function update(dt){
  p.x=Math.max(0,Math.min(W-p.w,p.x));
  p.ground=false;
  for(const q of l.platforms){let r={x:q[0],y:q[1],w:q[2],h:q[3]};if(rectHit(p,r)&&p.vy>=0&&p.y+p.h-p.vy*dt<=r.y+8){p.y=r.y-p.h;p.vy=0;p.ground=true;}}
- for(const s of l.spikes){let r={x:s[0]+5,y:s[1]+5,w:s[2]-10,h:s[3]-3};if(rectHit(p,r))die();}
+ for(const s of l.spikes){let r={x:s[0],y:s[1],w:s[2],h:s[3]};if(rectHit(p,r))die();}
  if(p.y>H+50)die();
  if(l.checkpoint){let c={x:l.checkpoint[0],y:l.checkpoint[1],w:l.checkpoint[2],h:l.checkpoint[3]};if(rectHit(p,c)){checkpoint={x:c.x-1,y:c.y-30};l.checkpoint=null;$('hint').textContent='CHECKPOINT REACHED';noticeTimer=2;}}
  if(rectHit(p,{x:l.goal[0],y:l.goal[1],w:l.goal[2],h:l.goal[3]})){
