@@ -70,6 +70,10 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .rec-stat{display:inline-flex;gap:14px;justify-content:center;background:#15191b;border:1px solid var(--line);padding:10px 16px;margin:4px 0 16px;font:12px 'DM Mono',monospace;color:var(--accent)}
 .rec-form{display:flex;flex-direction:column;gap:10px;max-width:300px;margin:0 auto}
 .rec-form input{text-align:center;font-size:14px;padding:11px 12px}
+.admin-box{margin-top:12px;padding:12px;border:1px solid var(--line);background:#15191b;display:flex;flex-direction:column;gap:8px}
+.admin-box.hidden{display:none}
+.admin-row{display:flex;gap:8px;align-items:center}
+.admin-row input{flex:1;min-width:0;text-align:center;letter-spacing:1.5px}
 .secondary{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:8px}
 .secondary:hover{background:#252b2e}
 .bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:13px;color:var(--muted);font:11px 'DM Mono',monospace;flex-wrap:wrap}
@@ -130,9 +134,18 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <h1 id="leaderboardTitle">TOP 10<br>TIMES.</h1>
         <div class="lb-tabs" id="lbTabs"></div>
         <div class="lb-table-wrap" id="lbBody"></div>
-        <div class="reset-actions">
+        <div class="reset-actions" id="lbDefaultActions">
           <button id="closeLeaderboard">DONE</button>
           <button type="button" class="secondary" id="clearBoardBtn">CLEAR BOARD</button>
+        </div>
+        <div class="admin-box hidden" id="adminClearBox">
+          <span class="sr-desc">ENTER ADMIN CODE TO CLEAR THIS BOARD</span>
+          <div class="admin-row">
+            <input type="password" id="adminPinInput" class="sr-input" placeholder="ADMIN CODE" autocomplete="off" aria-label="Admin passcode">
+            <button type="button" id="confirmClearBtn" class="sr-apply">CLEAR</button>
+            <button type="button" id="cancelClearBtn" class="secondary sr-apply">CANCEL</button>
+          </div>
+          <div class="sr-error" id="adminPinError" aria-live="polite"></div>
         </div>
       </div>
     </div>
@@ -219,7 +232,7 @@ const levels=[
  {name:'STEPPING STONES',spawn:[50,440],platforms:[[0,490,960,50],[125,415,68,18],[255,335,64,18],[385,255,92,18],[545,340,64,18],[675,260,64,18],[805,185,155,18]],spikes:[[205,474,38,16],[330,474,38,16],[460,474,38,16],[590,474,38,16],[720,474,38,16],[845,474,38,16],[417,239,28,16],[845,169,28,16]],goal:[900,129,38,56]},
  {name:'RHYTHM & PRECISION',spawn:[45,440],platforms:[[0,490,960,50],[115,410,60,18],[235,325,60,18],[365,245,60,18],[490,320,88,18],[645,240,58,18],[765,160,58,18],[875,115,85,18]],spikes:[[185,474,38,16],[310,474,38,16],[435,474,38,16],[560,474,38,16],[685,474,38,16],[810,474,38,16],[520,304,28,16]],goal:[905,59,38,56]}
 ];
-const LB_STORAGE_KEY='oma_leaderboard_v1',USER_STORAGE_KEY='oma_last_user';
+const LB_STORAGE_KEY='oma_leaderboard_v1',USER_STORAGE_KEY='oma_last_user',ADMIN_PIN_HASH='329a697fe1f644a8cee26b1f08020c8aa005027ec7cb19145ad60dd7abde653b';
 let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,pendingRecord=null,viewingBoardKey='1-5',lastSavedId=null,clearConfirm=false;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
@@ -302,10 +315,42 @@ function addLeaderboardEntry(key,name,timeMs,attemptCount){
 function escapeHtml(str){
  return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
+function sha256Hex(str){
+ const K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+ const bytes=new TextEncoder().encode(str),bitLen=bytes.length*8;
+ const words=[];
+ for(let i=0;i<bytes.length;i++)words[i>>2]|=bytes[i]<<(24-(i%4)*8);
+ words[bitLen>>5]|=0x80<<(24-(bitLen%32));
+ words[(((bitLen+64)>>9)<<4)+15]=bitLen;
+ let H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];
+ const r=(n,x)=>(x>>>n)|(x<<(32-n));
+ for(let i=0;i<words.length;i+=16){
+   const W=words.slice(i,i+16);
+   for(let t=16;t<64;t++){
+     const s0=r(7,W[t-15])^r(18,W[t-15])^(W[t-15]>>>3);
+     const s1=r(17,W[t-2])^r(19,W[t-2])^(W[t-2]>>>10);
+     W[t]=(W[t-16]+s0+W[t-7]+s1)>>>0;
+   }
+   let [a,b,c,d,e,f,g,h]=H;
+   for(let t=0;t<64;t++){
+     const S1=r(6,e)^r(11,e)^r(25,e),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[t]+W[t])>>>0;
+     const S0=r(2,a)^r(13,a)^r(22,a),maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)>>>0;
+     h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+   }
+   H=H.map((v,idx)=>(v+[a,b,c,d,e,f,g,h][idx])>>>0);
+ }
+ return H.map(v=>v.toString(16).padStart(8,'0')).join('');
+}
+function closeAdminClear(){
+ clearConfirm=false;
+ $('adminClearBox').classList.add('hidden');
+ $('lbDefaultActions').classList.remove('hidden');
+ $('adminPinInput').value='';
+ $('adminPinError').textContent='';
+}
 function renderLeaderboard(key){
  viewingBoardKey=key||getCategoryKey();
- clearConfirm=false;
- $('clearBoardBtn').textContent='CLEAR BOARD';
+ closeAdminClear();
  const activeKey=getCategoryKey();
  const tabKeys=['1-3','1-5'];
  if(!tabKeys.includes(activeKey))tabKeys.push(activeKey);
@@ -480,6 +525,11 @@ window.addEventListener('keydown',e=>{
    if(e.key==='Escape'){e.preventDefault();$('skipRecordBtn').click();}
    return;
  }
+ if(document.activeElement===$('adminPinInput')){
+   if(e.key==='Enter'){e.preventDefault();$('confirmClearBtn').click();}
+   if(e.key==='Escape'){e.preventDefault();$('cancelClearBtn').click();}
+   return;
+ }
  let k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();keys[k]=true;
  if([' ','arrowup','w','a','d','arrowleft','arrowright'].includes(k)&&started&&!paused&&!complete&&level===runStart&&!timerStarted){
    timerStarted=true;
@@ -514,7 +564,20 @@ $('openLeaderboard').onclick=()=>openLeaderboardModal();
 $('finishLeaderboard').onclick=()=>openLeaderboardModal();
 $('closeLeaderboard').onclick=()=>{$('leaderboardMenu').classList.add('hidden');if(started&&!complete)paused=false;};
 $('clearBoardBtn').onclick=()=>{
- if(!clearConfirm){clearConfirm=true;$('clearBoardBtn').textContent='CONFIRM CLEAR?';return;}
+ $('lbDefaultActions').classList.add('hidden');
+ $('adminClearBox').classList.remove('hidden');
+ $('adminPinInput').value='';
+ $('adminPinError').textContent='';
+ setTimeout(()=>$('adminPinInput').focus(),20);
+};
+$('cancelClearBtn').onclick=closeAdminClear;
+$('confirmClearBtn').onclick=()=>{
+ const entered=$('adminPinInput').value.trim();
+ if(sha256Hex(entered)!==ADMIN_PIN_HASH){
+   $('adminPinError').textContent='INCORRECT ADMIN CODE';
+   $('adminPinInput').select();
+   return;
+ }
  const boards=loadAllBoards();
  delete boards[viewingBoardKey];
  saveAllBoards(boards);
