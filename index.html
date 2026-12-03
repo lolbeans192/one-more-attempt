@@ -100,7 +100,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
       <div class="stats">
         <div class="stat">Attempts<b id="deaths">0</b></div>
         <div class="stat">Time<b id="time">00:00.0</b></div>
-        <div class="stat">Stage<b id="stage">01 / 11</b></div>
+        <div class="stat">Stage<b id="stage">01 / 15</b></div>
       </div>
       <div class="header-actions">
         <button class="reset-trigger" id="openAuth" aria-haspopup="dialog" aria-controls="authMenu">LOG IN</button>
@@ -114,7 +114,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
     <canvas id="game" width="960" height="540" aria-label="One More Attempt platform game"></canvas>
     <div class="overlay" id="start">
       <div class="dialog">
-        <div class="eyebrow" id="startEyebrow">11 Levels (01–11) · One stubborn square</div>
+        <div class="eyebrow" id="startEyebrow">15 Levels (01–15) · One stubborn square</div>
         <h1>ONE MORE<br>ATTEMPT.</h1>
         <p>It's not a long game. It's just one more jump, then one more, then one more.</p>
         <div class="reset-actions">
@@ -186,7 +186,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
     </div>
     <div class="overlay hidden" id="leaderboardMenu" role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
       <div class="dialog">
-        <div class="eyebrow" id="leaderboardEyebrow">Global Top 10 · All 11 (01–11)</div>
+        <div class="eyebrow" id="leaderboardEyebrow">Global Top 10 · All 15 (01–15)</div>
         <h1 id="leaderboardTitle">TOP 10<br>TIMES.</h1>
         <div class="lb-tabs" id="lbModeTabs" style="margin-bottom:6px"></div>
         <div class="lb-tabs" id="lbTabs" style="margin-top:0"></div>
@@ -238,22 +238,22 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
           <div class="sr-row sr-col">
             <div>
               <span class="sr-label">Run Section</span>
-              <span class="sr-desc" id="activeRunDesc">Active: All 11 Levels (01–11)</span>
+              <span class="sr-desc" id="activeRunDesc">Active: All 15 Levels (01–15)</span>
             </div>
             <div class="sr-presets">
               <button type="button" class="sr-opt" id="preset5" data-range="1-5">CLASSIC (01–05)</button>
               <button type="button" class="sr-opt" id="presetMoving" data-range="6-10">MOVING (06–10)</button>
-              <button type="button" class="sr-opt" id="presetFlip" data-range="11-11">GRAVITY (11)</button>
-              <button type="button" class="sr-opt active" id="preset11" data-range="1-11">ALL 11 (01–11)</button>
+              <button type="button" class="sr-opt" id="presetFlip" data-range="11-15">GRAVITY (11–15)</button>
+              <button type="button" class="sr-opt active" id="preset15" data-range="1-15">ALL 15 (01–15)</button>
             </div>
           </div>
           <div class="sr-row sr-col">
             <div>
               <span class="sr-label">Custom Level Range</span>
-              <span class="sr-desc">Enter a single stage (e.g. 11) or a range (e.g. 1-11)</span>
+              <span class="sr-desc">Enter a single stage (e.g. 13) or a range (e.g. 1-15)</span>
             </div>
             <div class="sr-custom">
-              <input type="text" id="customRangeInput" class="sr-input" placeholder="e.g. 1 or 1-11" value="1-11" aria-label="Custom level range">
+              <input type="text" id="customRangeInput" class="sr-input" placeholder="e.g. 1 or 1-15" value="1-15" aria-label="Custom level range">
               <button type="button" id="applyCustomRange" class="sr-apply">APPLY</button>
             </div>
             <div class="sr-error" id="rangeError" aria-live="polite"></div>
@@ -298,10 +298,14 @@ const levels=[
  {name:'CROSSFIRE',spawn:[50,440],platforms:[[0,490,960,50],[135,420,140,18],[535,290,140,18],[880,145,80,18]],movingPlatforms:[{x:320,y:375,w:85,h:18,dx:95,dy:-65,speed:2.0,phase:0},{x:710,y:245,w:80,h:18,dx:70,dy:-65,speed:2.2,phase:1.4}],spikes:[[200,474,760,16]],movingSpikes:[{x:140,y:404,w:28,h:16,dx:100,dy:0,speed:2.5,phase:0},{x:540,y:274,w:28,h:16,dx:100,dy:0,speed:2.7,phase:1.6}],goal:[905,89,38,56]},
  {name:'PENDULUM',spawn:[45,440],platforms:[[0,490,960,50],[125,415,75,18],[555,220,75,18],[875,130,85,18]],movingPlatforms:[{x:235,y:355,w:75,h:18,dx:85,dy:0,speed:2.2,phase:0},{x:430,y:295,w:75,h:18,dx:0,dy:-75,speed:2.3,phase:1.1},{x:675,y:220,w:75,h:18,dx:95,dy:-55,speed:2.3,phase:0.4}],spikes:[[190,474,770,16]],movingSpikes:[{x:578,y:145,w:28,h:16,dx:0,dy:58,speed:2.8,phase:0}],goal:[905,74,38,56]},
  {name:'CLOCKWORK FINALE',spawn:[45,440],platforms:[[0,490,960,50],[115,415,65,18],[405,290,125,18],[865,110,95,18]],movingPlatforms:[{x:215,y:350,w:70,h:18,dx:85,dy:0,speed:2.4,phase:0},{x:570,y:315,w:68,h:18,dx:0,dy:-125,speed:2.3,phase:0.8},{x:680,y:175,w:68,h:18,dx:80,dy:-35,speed:2.5,phase:1.9}],spikes:[[185,474,775,16]],movingSpikes:[{x:410,y:274,w:28,h:16,dx:88,dy:0,speed:2.9,phase:0.5}],goal:[905,54,38,56]},
- {name:'GRAVITY FLIP',spawn:[50,440],platforms:[[0,490,260,50],[0,0,960,36],[420,36,130,34],[470,390,175,18],[620,36,160,28],[810,235,150,18]],spikes:[[260,474,700,16]],ceilingSpikes:[[310,36,55,16],[705,64,28,16]],gravityPads:[{x:195,y:420,w:36,h:70,targetDir:-1},{x:505,y:70,w:36,h:75,targetDir:1},{x:605,y:320,w:36,h:70,targetDir:-1},{x:755,y:64,w:36,h:75,targetDir:1}],goal:[895,179,38,56]}
+ {name:'GRAVITY FLIP',spawn:[50,440],platforms:[[0,490,260,50],[0,0,960,36],[420,36,130,34],[470,390,175,18],[620,36,160,28],[810,235,150,18]],spikes:[[260,474,700,16]],ceilingSpikes:[[310,36,55,16],[705,64,28,16]],gravityPads:[{x:195,y:420,w:36,h:70,targetDir:-1},{x:505,y:70,w:36,h:75,targetDir:1},{x:605,y:320,w:36,h:70,targetDir:-1},{x:755,y:64,w:36,h:75,targetDir:1}],goal:[895,179,38,56]},
+ {name:'CEILING RUN',spawn:[55,42],spawnGravDir:-1,platforms:[[0,0,960,36],[250,36,110,28],[465,36,130,24],[525,385,165,18],[670,36,290,28]],spikes:[[0,474,960,16],[605,369,28,16]],ceilingSpikes:[[185,36,38,16],[395,36,42,16],[785,64,34,16]],gravityPads:[{x:555,y:60,w:36,h:75,targetDir:1},{x:655,y:315,w:36,h:70,targetDir:-1}],goal:[895,64,38,56]},
+ {name:'BALL MODE · CLICK TO FLIP',spawn:[55,440],ballMode:true,platforms:[[0,490,960,50],[0,0,960,36],[275,360,195,18],[360,36,220,34],[490,330,190,18],[600,36,210,28],[730,275,230,18]],spikes:[[185,474,130,16],[315,474,645,16],[385,344,28,16],[615,314,34,16]],ceilingSpikes:[[320,36,145,16],[510,70,34,16],[735,64,34,16]],goal:[895,219,38,56]},
+ {name:'SYNCHRONIZED',spawn:[50,440],platforms:[[0,490,220,50],[0,0,960,36],[445,345,110,18],[820,250,140,18]],movingPlatforms:[{x:240,y:415,w:90,h:18,dx:110,dy:0,speed:1.9,phase:0},{x:655,y:85,w:95,h:18,dx:85,dy:0,speed:2.0,phase:0.6}],spikes:[[220,474,740,16]],ceilingSpikes:[[595,36,38,16]],gravityPads:[{x:505,y:275,w:36,h:70,targetDir:-1},{x:795,y:85,w:36,h:80,targetDir:1}],goal:[895,194,38,56]},
+ {name:'ASCENSION',spawn:[45,440],platforms:[[0,490,180,50],[0,0,960,36],[205,415,80,18],[415,36,135,26],[650,235,110,18],[875,145,85,18]],movingPlatforms:[{x:515,y:390,w:90,h:18,dx:0,dy:-135,speed:2.0,phase:0.4},{x:775,y:190,w:75,h:18,dx:55,dy:0,speed:2.3,phase:1.1}],spikes:[[180,474,780,16],[690,219,28,16]],ceilingSpikes:[[345,36,38,16]],movingSpikes:[{x:420,y:62,w:28,h:16,dx:95,dy:0,speed:2.4,phase:0,ceiling:true}],gravityPads:[{x:255,y:345,w:36,h:70,targetDir:-1},{x:515,y:62,w:36,h:75,targetDir:1}],goal:[902,89,38,56]}
 ];
 let currentUser=null,authMode='login',postAuthAction=null,gameMode='standard';
-let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,levelClock=0,activeMovers=[],activeHazards=[],pendingRecord=null,viewingBoardKey='1-11',lastSavedId=null,returnToFinishAfterLb=false;
+let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,levelClock=0,activeMovers=[],activeHazards=[],pendingRecord=null,viewingBoardKey='1-15',lastSavedId=null,returnToFinishAfterLb=false,ballSpin=0;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
 // - Holding jump applies continuous upward boost up to maxBoostTime, scaling jump height smoothly with hold duration.
@@ -310,17 +314,17 @@ let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=fa
 const gravity=2650,move=310,jumpStart=-380,jumpBoostAccel=-2950,maxBoostTime=0.22,coyoteDuration=0.09,jumpReleaseDamp=0.65;
 function formatRangeLabel(s,e){const a=String(s+1).padStart(2,'0'),b=String(e+1).padStart(2,'0');return s===e?`Stage ${a} Only`:`Stages ${a}–${b}`;}
 function syncRunUI(){
- const is5=runStart===0&&runEnd===4,isMoving=runStart===5&&runEnd===9,isFlip=runStart===10&&runEnd===10,is11=runStart===0&&runEnd===10;
+ const is5=runStart===0&&runEnd===4,isMoving=runStart===5&&runEnd===9,isFlip=runStart===10&&runEnd===14,is15=runStart===0&&runEnd===14;
  $('preset5').classList.toggle('active',is5);
  $('presetMoving').classList.toggle('active',isMoving);
  $('presetFlip').classList.toggle('active',isFlip);
- $('preset11').classList.toggle('active',is11);
+ $('preset15').classList.toggle('active',is15);
  $('modeStandard').classList.toggle('active',gameMode==='standard');
  $('modeLowG').classList.toggle('active',gameMode==='lowg');
  $('modeMirror').classList.toggle('active',gameMode==='mirror');
- $('activeModeDesc').textContent=gameMode==='lowg'?'Low Gravity · Floatier jumps & slower fall':gameMode==='mirror'?'Mirror Mode · Left & right controls inverted':'Standard physics · Flip pads active in Stage 11';
+ $('activeModeDesc').textContent=gameMode==='lowg'?'Low Gravity · Floatier jumps & slower fall':gameMode==='mirror'?'Mirror Mode · Left & right controls inverted':'Standard physics · Gravity & Ball modes in 11–15';
  const modeTag=gameMode==='lowg'?' [LOW-G]':gameMode==='mirror'?' [MIRROR]':'';
- const label=is5?'Classic (01–05)':isMoving?'Moving (06–10)':isFlip?'Gravity Flip (11)':is11?'All 11 Levels (01–11)':formatRangeLabel(runStart,runEnd);
+ const label=is5?'Classic (01–05)':isMoving?'Moving (06–10)':isFlip?'Gravity & Ball (11–15)':is15?'All 15 Levels (01–15)':formatRangeLabel(runStart,runEnd);
  $('activeRunDesc').textContent='Active: '+label+modeTag;
  $('startEyebrow').textContent=label+modeTag+' · One stubborn square';
  $('customRangeInput').value=runStart===runEnd?String(runStart+1):`${runStart+1}-${runEnd+1}`;
@@ -354,10 +358,23 @@ function syncDynamicEntities(dt=0){
    return {x:s.x+s.dx*t,y:s.y+s.dy*t,w:s.w,h:s.h,base:s};
  });
 }
-function loadLevel(i){level=i;levelClock=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const l=levels[level];player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0,carrier:null,gravDir:1};$('stage').textContent=String(level+1).padStart(2,'0')+' / '+String(runEnd+1).padStart(2,'0');$('hint').textContent=l.name;}
-function resetPlayer(){levelClock=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const spawn=levels[level].spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;player.carrier=null;player.gravDir=1;}
+function loadLevel(i){level=i;levelClock=0;ballSpin=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const l=levels[level];const startDir=l.spawnGravDir||1;player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0,carrier:null,gravDir:startDir};$('stage').textContent=String(level+1).padStart(2,'0')+' / '+String(runEnd+1).padStart(2,'0');$('hint').textContent=l.name;}
+function resetPlayer(){levelClock=0;ballSpin=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const l=levels[level];const spawn=l.spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;player.carrier=null;player.gravDir=l.spawnGravDir||1;}
 function isJumpDown(){return !!(keys[' ']||keys.arrowup||keys.w);}
-function startRobotJump(p){const gDir=p.gravDir||1;const gScale=gameMode==='lowg'?0.76:1;p.vy=jumpStart*gDir*gScale;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;}
+function startRobotJump(p){
+ const l=levels[level];
+ if(l&&l.ballMode){
+   p.gravDir=-(p.gravDir||1);
+   p.ground=false;
+   p.coyote=0;
+   p.jumpHeld=false;
+   p.boostTimer=0;
+   p.vy=p.gravDir*140;
+   return;
+ }
+ const gDir=p.gravDir||1;const gScale=gameMode==='lowg'?0.76:1;
+ p.vy=jumpStart*gDir*gScale;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;
+}
 function getCategoryKey(s=runStart,e=runEnd,mode=gameMode){const base=`${s+1}-${e+1}`;return mode==='standard'?base:`${base}:${mode}`;}
 function getCategoryName(key){
  const [rangePart,modePart]=key.split(':');
@@ -365,8 +382,10 @@ function getCategoryName(key){
  let baseName='';
  if(rangePart==='1-5')baseName='Classic (01–05)';
  else if(rangePart==='6-10')baseName='Moving (06–10)';
+ else if(rangePart==='11-15')baseName='Gravity & Ball (11–15)';
+ else if(rangePart==='1-15')baseName='All 15 (01–15)';
  else if(rangePart==='11-11')baseName='Gravity Flip (11)';
- else if(rangePart==='1-11')baseName='All 11 (01–11)';
+ else if(rangePart==='1-11')baseName='Stages 01–11';
  else if(rangePart==='1-10')baseName='Stages 01–10';
  else if(rangePart==='1-3')baseName='Stages 01–03';
  else{const [a,b]=rangePart.split('-').map(Number);baseName=formatRangeLabel(a-1,b-1);}
@@ -535,11 +554,11 @@ async function renderLeaderboard(key){
    btn.onclick=()=>renderLeaderboard(buildCategoryKey(viewRange,btn.dataset.mode));
  });
 
- const rangeKeys=['1-5','6-10','11-11','1-11'];
+ const rangeKeys=['1-5','6-10','11-15','1-15'];
  if(!rangeKeys.includes(activeRange))rangeKeys.push(activeRange);
  if(!rangeKeys.includes(viewRange))rangeKeys.push(viewRange);
  $('lbTabs').innerHTML=rangeKeys.map(r=>{
-   const shortLabel=r==='1-5'?'01–05':r==='6-10'?'06–10':r==='11-11'?'11':r==='1-11'?'ALL 11':getCategoryName(r).toUpperCase();
+   const shortLabel=r==='1-5'?'01–05':r==='6-10'?'06–10':r==='11-15'?'11–15':r==='1-15'?'ALL 15':getCategoryName(r).toUpperCase();
    return `<button type="button" class="lb-tab${r===viewRange?' active':''}" data-range="${r}">${shortLabel}</button>`;
  }).join('');
  $('lbTabs').querySelectorAll('.lb-tab').forEach(btn=>{
@@ -677,8 +696,11 @@ function update(dt){
      }
    }
  }
- // GD Robot auto-hop: holding jump continuously chains jumps upon touching ground
- if(!p.dead && p.ground && isJumpDown()){
+ if(l.ballMode){
+   ballSpin+=(p.vx!==0?p.vx*0.03:(p.gravDir||1)*3.2)*dt;
+ }
+ // GD Robot auto-hop: holding jump continuously chains jumps upon touching ground (disabled in Ball Mode so each tap flips once)
+ if(!p.dead && !l.ballMode && p.ground && isJumpDown()){
    p.carrier=null;
    startRobotJump(p);
  }
@@ -699,7 +721,9 @@ function update(dt){
    }
  }
  for(const h of activeHazards){
-   const r={x:h.x+h.w*0.32,y:h.y+h.h*0.42,w:h.w*0.36,h:h.h*0.46};
+   const r=h.base&&h.base.ceiling
+     ? {x:h.x+h.w*0.32,y:h.y+h.h*0.12,w:h.w*0.36,h:h.h*0.46}
+     : {x:h.x+h.w*0.32,y:h.y+h.h*0.42,w:h.w*0.36,h:h.h*0.46};
    if(rectHit(p,r))die();
  }
  if(p.y>H+50||p.y<-80)die();
@@ -778,37 +802,61 @@ function draw(){
  // moving spikes
  for(const h of activeHazards){
    ctx.fillStyle='#ff6b62';
-   ctx.beginPath();ctx.moveTo(h.x,h.y+h.h);ctx.lineTo(h.x+h.w/2,h.y);ctx.lineTo(h.x+h.w,h.y+h.h);ctx.closePath();ctx.fill();
-   ctx.fillStyle='#ffd2cf';ctx.fillRect(h.x+h.w/2-1,h.y+h.h-4,2,2);
+   if(h.base&&h.base.ceiling){
+     ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.lineTo(h.x+h.w/2,h.y+h.h);ctx.lineTo(h.x+h.w,h.y);ctx.closePath();ctx.fill();
+     ctx.fillStyle='#ffd2cf';ctx.fillRect(h.x+h.w/2-1,h.y+2,2,2);
+   }else{
+     ctx.beginPath();ctx.moveTo(h.x,h.y+h.h);ctx.lineTo(h.x+h.w/2,h.y);ctx.lineTo(h.x+h.w,h.y+h.h);ctx.closePath();ctx.fill();
+     ctx.fillStyle='#ffd2cf';ctx.fillRect(h.x+h.w/2-1,h.y+h.h-4,2,2);
+   }
  }
  // goal gate
  let g=l.goal;ctx.strokeStyle='#d6ff62';ctx.lineWidth=3;ctx.strokeRect(g[0],g[1],g[2],g[3]);ctx.fillStyle='#d6ff62';ctx.fillRect(g[0]+7,g[1]+7,4,g[3]-14);ctx.fillStyle='#899397';ctx.font='10px monospace';ctx.fillText('EXIT',g[0]-2,g[1]-9);
- // player (GD Robot-inspired hydraulic leg stretch + thruster cue on jump, supports inverted gravity)
+ // player (GD Ball in ballMode, or GD Robot with hydraulic leg stretch + inverted gravity)
  if(player){
    const inv=(player.gravDir||1)===-1;
-   const ext=Math.round((player.legExtend||0)*6);
-   const bodyH=player.h-ext;
-   const bodyY=inv?player.y+ext:player.y;
    const bodyCol=inv?'#62f5ff':'#d6ff62';
    const crownCol=inv?'#d4fcff':'#efffc3';
-   if(ext>0){
-     ctx.fillStyle='#899397';
-     const legY=inv?player.y:player.y+bodyH;
-     ctx.fillRect(player.x+4,legY,5,ext);
-     ctx.fillRect(player.x+player.w-9,legY,5,ext);
-     if(player.boostTimer>0){
-       ctx.fillStyle=crownCol;
-       const jetY=inv?player.y-3:player.y+player.h;
-       ctx.fillRect(player.x+5,jetY,3,3);
-       ctx.fillRect(player.x+player.w-8,jetY,3,3);
+   if(l.ballMode){
+     const cx=player.x+player.w/2,cy=player.y+player.h/2,rad=13;
+     ctx.save();
+     ctx.translate(cx,cy);
+     ctx.rotate(ballSpin);
+     ctx.fillStyle=bodyCol;
+     ctx.beginPath();
+     for(let i=0;i<8;i++){
+       const a=i*Math.PI/4;
+       const rx=Math.cos(a)*rad,ry=Math.sin(a)*rad;
+       if(i===0)ctx.moveTo(rx,ry);else ctx.lineTo(rx,ry);
      }
+     ctx.closePath();ctx.fill();
+     ctx.strokeStyle='#202629';ctx.lineWidth=2;
+     ctx.beginPath();ctx.moveTo(-rad+3,0);ctx.lineTo(rad-3,0);ctx.moveTo(0,-rad+3);ctx.lineTo(0,rad-3);ctx.stroke();
+     ctx.fillStyle=crownCol;ctx.fillRect(-3,-3,6,6);
+     ctx.restore();
+   }else{
+     const ext=Math.round((player.legExtend||0)*6);
+     const bodyH=player.h-ext;
+     const bodyY=inv?player.y+ext:player.y;
+     if(ext>0){
+       ctx.fillStyle='#899397';
+       const legY=inv?player.y:player.y+bodyH;
+       ctx.fillRect(player.x+4,legY,5,ext);
+       ctx.fillRect(player.x+player.w-9,legY,5,ext);
+       if(player.boostTimer>0){
+         ctx.fillStyle=crownCol;
+         const jetY=inv?player.y-3:player.y+player.h;
+         ctx.fillRect(player.x+5,jetY,3,3);
+         ctx.fillRect(player.x+player.w-8,jetY,3,3);
+       }
+     }
+     ctx.fillStyle=bodyCol;ctx.fillRect(player.x,bodyY,player.w,bodyH);
+     ctx.fillStyle='#202629';
+     const eyeY=inv?bodyY+bodyH-Math.min(12,bodyH-2):bodyY+Math.min(8,bodyH-6);
+     ctx.fillRect(player.x+16,eyeY,4,4);
+     ctx.fillStyle=crownCol;
+     ctx.fillRect(player.x,inv?bodyY+bodyH-3:bodyY,player.w,3);
    }
-   ctx.fillStyle=bodyCol;ctx.fillRect(player.x,bodyY,player.w,bodyH);
-   ctx.fillStyle='#202629';
-   const eyeY=inv?bodyY+bodyH-Math.min(12,bodyH-2):bodyY+Math.min(8,bodyH-6);
-   ctx.fillRect(player.x+16,eyeY,4,4);
-   ctx.fillStyle=crownCol;
-   ctx.fillRect(player.x,inv?bodyY+bodyH-3:bodyY,player.w,3);
  }
  // level label
  const totalInRun=runEnd-runStart+1,posInRun=level-runStart+1;
@@ -955,8 +1003,8 @@ $('modeLowG').onclick=()=>setGameMode('lowg');
 $('modeMirror').onclick=()=>setGameMode('mirror');
 $('preset5').onclick=()=>setRunRange(0,4);
 $('presetMoving').onclick=()=>setRunRange(5,9);
-$('presetFlip').onclick=()=>setRunRange(10,10);
-$('preset11').onclick=()=>setRunRange(0,10);
+$('presetFlip').onclick=()=>setRunRange(10,14);
+$('preset15').onclick=()=>setRunRange(0,14);
 $('applyCustomRange').onclick=()=>{
  const parsed=parseLevelRange($('customRangeInput').value);
  if(!parsed){$('rangeError').textContent=`Enter 1–${levels.length} or a valid range like 1-4.`;return;}
