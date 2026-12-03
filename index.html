@@ -110,7 +110,7 @@ const levels=[
  {name:'A LITTLE LESS ROOM',spawn:[55,440],platforms:[[0,490,960,50],[145,420,95,18],[300,350,90,18],[450,285,95,18],[610,350,85,18],[755,275,80,18],[875,210,85,18]],spikes:[[255,474,38,16],[390,474,38,16],[535,474,38,16],[695,474,38,16],[820,474,38,16],[490,269,28,16]],goal:[900,154,38,56]},
  {name:'NO ROOM FOR ERROR',spawn:[55,440],platforms:[[0,490,960,50],[125,420,75,18],[255,355,70,18],[375,290,70,18],[495,355,70,18],[615,290,70,18],[735,225,70,18],[855,160,105,18]],spikes:[[215,474,38,16],[335,474,38,16],[455,474,38,16],[575,474,38,16],[695,474,38,16],[815,474,38,16],[405,274,28,16],[645,274,28,16]],goal:[900,104,38,56]}
 ];
-let level=0,player,keys={},deaths=0,started=false,paused=false,complete=false,elapsed=0,last=0,noticeTimer=0;
+let level=0,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
 // - Holding jump applies continuous upward boost up to maxBoostTime, scaling jump height smoothly with hold duration.
@@ -121,7 +121,7 @@ function loadLevel(i){level=i;const l=levels[level];player={x:l.spawn[0],y:l.spa
 function resetPlayer(){const spawn=levels[level].spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;}
 function isJumpDown(){return !!(keys[' ']||keys.arrowup||keys.w);}
 function startRobotJump(p){p.vy=jumpStart;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;}
-function restart(){deaths=0;elapsed=0;complete=false;loadLevel(0);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');$('resetMenu').classList.add('hidden');started=true;paused=false;$('pause').classList.add('hidden');}
+function restart(){deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(0);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');$('resetMenu').classList.add('hidden');started=true;paused=false;$('pause').classList.add('hidden');}
 function restartCurrentLevel(){
  const current=level;
  loadLevel(current);
@@ -135,9 +135,10 @@ function die(){if(player.dead)return;player.dead=true;deaths++;$('deaths').textC
 function rectHit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 function update(dt){
  if(!started||paused||complete)return;
- elapsed+=dt;
  const l=levels[level],p=player;
  let dir=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+ if(!timerStarted && level===0 && (dir!==0 || isJumpDown()))timerStarted=true;
+ if(timerStarted)elapsed+=dt;
  p.vx=dir*move;
  if(!p.dead){
    if(p.ground)p.coyote=coyoteDuration;
@@ -220,6 +221,9 @@ function draw(){
 }
 function loop(t){let dt=Math.min((t-last)/1000||0,0.033);last=t;update(dt);draw();$('time').textContent=formatTime(elapsed);requestAnimationFrame(loop);}
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();keys[k]=true;
+ if([' ','arrowup','w','a','d','arrowleft','arrowright'].includes(k)&&started&&!paused&&!complete&&level===0&&!timerStarted){
+   timerStarted=true;
+ }
  if((k===' '||k==='arrowup'||k==='w')&&!e.repeat&&started&&!paused&&!complete&&!player.dead){
    if(player.ground||player.coyote>0){startRobotJump(player);}
  }
