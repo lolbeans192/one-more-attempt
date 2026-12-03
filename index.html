@@ -20,6 +20,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk'
 .frame{position:relative;border:1px solid var(--line);background:#15191b;overflow:hidden;box-shadow:0 24px 80px #0007}
 canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#101416d9;backdrop-filter:blur(4px);padding:20px}
+.hidden{display:none !important}
 .overlay.hidden{display:none}
 .dialog{width:min(440px,100%);text-align:center}
 .eyebrow{font:11px 'DM Mono',monospace;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
@@ -80,6 +81,8 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 .auth-field label{display:block;font:10px 'DM Mono',monospace;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
 .auth-status{font:11px 'DM Mono',monospace;color:var(--accent);min-height:14px;text-align:center}
 .reset-trigger.signed-in{border-color:#4b5c2b;color:var(--accent)}
+.profile-table-wrap{border:1px solid var(--line);background:#15191b;margin:12px 0 18px;max-height:220px;overflow-y:auto;text-align:left}
+.mode-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .secondary{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:8px}
 .secondary:hover{background:#252b2e}
 .bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:13px;color:var(--muted);font:11px 'DM Mono',monospace;flex-wrap:wrap}
@@ -97,7 +100,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
       <div class="stats">
         <div class="stat">Attempts<b id="deaths">0</b></div>
         <div class="stat">Time<b id="time">00:00.0</b></div>
-        <div class="stat">Stage<b id="stage">01 / 10</b></div>
+        <div class="stat">Stage<b id="stage">01 / 11</b></div>
       </div>
       <div class="header-actions">
         <button class="reset-trigger" id="openAuth" aria-haspopup="dialog" aria-controls="authMenu">LOG IN</button>
@@ -111,7 +114,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
     <canvas id="game" width="960" height="540" aria-label="One More Attempt platform game"></canvas>
     <div class="overlay" id="start">
       <div class="dialog">
-        <div class="eyebrow" id="startEyebrow">10 Levels (01–10) · One stubborn square</div>
+        <div class="eyebrow" id="startEyebrow">11 Levels (01–11) · One stubborn square</div>
         <h1>ONE MORE<br>ATTEMPT.</h1>
         <p>It's not a long game. It's just one more jump, then one more, then one more.</p>
         <div class="reset-actions">
@@ -154,7 +157,10 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         </div>
         <div id="authSignedInView" class="hidden">
           <div class="rec-stat" id="signedInBadge">@RUNNER</div>
-          <p id="signedInEmail" style="margin-top:6px">Signed in and ready to post global times.</p>
+          <div class="sr-desc" id="signedInEmail" style="margin-bottom:10px">Signed in</div>
+          <div class="profile-table-wrap" id="profileRunsBody">
+            <div class="lb-empty">LOADING YOUR BEST RUNS...</div>
+          </div>
           <div class="reset-actions">
             <button type="button" id="signOutBtn">SIGN OUT</button>
             <button type="button" class="secondary" id="closeAuthSignedInBtn">DONE</button>
@@ -186,16 +192,6 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="lb-table-wrap" id="lbBody"></div>
         <div class="reset-actions" id="lbDefaultActions">
           <button id="closeLeaderboard">DONE</button>
-          <button type="button" class="secondary" id="clearBoardBtn">CLEAR BOARD</button>
-        </div>
-        <div class="admin-box hidden" id="adminClearBox">
-          <span class="sr-desc">ENTER ADMIN CODE TO CLEAR THIS BOARD</span>
-          <div class="admin-row">
-            <input type="password" id="adminPinInput" class="sr-input" placeholder="ADMIN CODE" autocomplete="off" aria-label="Admin passcode">
-            <button type="button" id="confirmClearBtn" class="sr-apply">CLEAR</button>
-            <button type="button" id="cancelClearBtn" class="secondary sr-apply">CANCEL</button>
-          </div>
-          <div class="sr-error" id="adminPinError" aria-live="polite"></div>
         </div>
       </div>
     </div>
@@ -229,30 +225,37 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="sr-panel" id="speedrunSettingsBody">
           <div class="sr-row sr-col">
             <div>
+              <span class="sr-label">Game Mode</span>
+              <span class="sr-desc" id="activeModeDesc">Standard physics · Flip pads active in Stage 11</span>
+            </div>
+            <div class="mode-pills">
+              <button type="button" class="sr-opt active" id="modeStandard">STANDARD</button>
+              <button type="button" class="sr-opt" id="modeLowG">LOW GRAVITY</button>
+              <button type="button" class="sr-opt" id="modeMirror">MIRROR</button>
+            </div>
+          </div>
+          <div class="sr-row sr-col">
+            <div>
               <span class="sr-label">Run Section</span>
-              <span class="sr-desc" id="activeRunDesc">Active: 5 Levels (01–05)</span>
+              <span class="sr-desc" id="activeRunDesc">Active: All 11 Levels (01–11)</span>
             </div>
             <div class="sr-presets">
-              <button type="button" class="sr-opt" id="preset3" data-range="1-3">3 LEVELS (01–03)</button>
-              <button type="button" class="sr-opt" id="preset5" data-range="1-5">5 LEVELS (01–05)</button>
+              <button type="button" class="sr-opt" id="preset5" data-range="1-5">CLASSIC (01–05)</button>
               <button type="button" class="sr-opt" id="presetMoving" data-range="6-10">MOVING (06–10)</button>
-              <button type="button" class="sr-opt active" id="preset10" data-range="1-10">ALL 10 (01–10)</button>
+              <button type="button" class="sr-opt" id="presetFlip" data-range="11-11">GRAVITY (11)</button>
+              <button type="button" class="sr-opt active" id="preset11" data-range="1-11">ALL 11 (01–11)</button>
             </div>
           </div>
           <div class="sr-row sr-col">
             <div>
               <span class="sr-label">Custom Level Range</span>
-              <span class="sr-desc">Enter a single stage (e.g. 1) or a range (e.g. 1-4)</span>
+              <span class="sr-desc">Enter a single stage (e.g. 11) or a range (e.g. 1-11)</span>
             </div>
             <div class="sr-custom">
-              <input type="text" id="customRangeInput" class="sr-input" placeholder="e.g. 1 or 1-10" value="1-10" aria-label="Custom level range">
+              <input type="text" id="customRangeInput" class="sr-input" placeholder="e.g. 1 or 1-11" value="1-11" aria-label="Custom level range">
               <button type="button" id="applyCustomRange" class="sr-apply">APPLY</button>
             </div>
             <div class="sr-error" id="rangeError" aria-live="polite"></div>
-          </div>
-          <div class="sr-row">
-            <div><span class="sr-label">First-Input Timer</span><span class="sr-desc">Starts clock on initial movement or jump</span></div>
-            <span class="sr-pill">ACTIVE</span>
           </div>
         </div>
         <button id="closeSpeedrun">DONE</button>
@@ -293,11 +296,11 @@ const levels=[
  {name:'ELEVATOR PITCH',spawn:[50,440],platforms:[[0,490,960,50],[140,430,85,18],[400,260,135,18],[715,175,95,18],[855,130,105,18]],movingPlatforms:[{x:265,y:420,w:85,h:18,dx:0,dy:-135,speed:1.9,phase:0},{x:580,y:340,w:85,h:18,dx:0,dy:-155,speed:2.1,phase:1.2}],spikes:[[210,474,750,16]],movingSpikes:[{x:405,y:244,w:28,h:16,dx:95,dy:0,speed:2.4,phase:0}],goal:[900,74,38,56]},
  {name:'CROSSFIRE',spawn:[50,440],platforms:[[0,490,960,50],[135,420,140,18],[535,290,140,18],[880,145,80,18]],movingPlatforms:[{x:320,y:375,w:85,h:18,dx:95,dy:-65,speed:2.0,phase:0},{x:710,y:245,w:80,h:18,dx:70,dy:-65,speed:2.2,phase:1.4}],spikes:[[200,474,760,16]],movingSpikes:[{x:140,y:404,w:28,h:16,dx:100,dy:0,speed:2.5,phase:0},{x:540,y:274,w:28,h:16,dx:100,dy:0,speed:2.7,phase:1.6}],goal:[905,89,38,56]},
  {name:'PENDULUM',spawn:[45,440],platforms:[[0,490,960,50],[125,415,75,18],[555,220,75,18],[875,130,85,18]],movingPlatforms:[{x:235,y:355,w:75,h:18,dx:85,dy:0,speed:2.2,phase:0},{x:430,y:295,w:75,h:18,dx:0,dy:-75,speed:2.3,phase:1.1},{x:675,y:220,w:75,h:18,dx:95,dy:-55,speed:2.3,phase:0.4}],spikes:[[190,474,770,16]],movingSpikes:[{x:578,y:145,w:28,h:16,dx:0,dy:58,speed:2.8,phase:0}],goal:[905,74,38,56]},
- {name:'CLOCKWORK FINALE',spawn:[45,440],platforms:[[0,490,960,50],[115,415,65,18],[405,290,125,18],[865,110,95,18]],movingPlatforms:[{x:215,y:350,w:70,h:18,dx:85,dy:0,speed:2.4,phase:0},{x:570,y:315,w:68,h:18,dx:0,dy:-125,speed:2.3,phase:0.8},{x:680,y:175,w:68,h:18,dx:80,dy:-35,speed:2.5,phase:1.9}],spikes:[[185,474,775,16]],movingSpikes:[{x:410,y:274,w:28,h:16,dx:88,dy:0,speed:2.9,phase:0.5}],goal:[905,54,38,56]}
+ {name:'CLOCKWORK FINALE',spawn:[45,440],platforms:[[0,490,960,50],[115,415,65,18],[405,290,125,18],[865,110,95,18]],movingPlatforms:[{x:215,y:350,w:70,h:18,dx:85,dy:0,speed:2.4,phase:0},{x:570,y:315,w:68,h:18,dx:0,dy:-125,speed:2.3,phase:0.8},{x:680,y:175,w:68,h:18,dx:80,dy:-35,speed:2.5,phase:1.9}],spikes:[[185,474,775,16]],movingSpikes:[{x:410,y:274,w:28,h:16,dx:88,dy:0,speed:2.9,phase:0.5}],goal:[905,54,38,56]},
+ {name:'GRAVITY FLIP',spawn:[50,440],platforms:[[0,490,260,50],[0,0,960,36],[420,36,130,34],[470,390,175,18],[620,36,160,28],[810,235,150,18]],spikes:[[260,474,700,16]],ceilingSpikes:[[310,36,55,16],[705,64,28,16]],gravityPads:[{x:195,y:420,w:36,h:70,targetDir:-1},{x:505,y:70,w:36,h:75,targetDir:1},{x:605,y:320,w:36,h:70,targetDir:-1},{x:755,y:64,w:36,h:75,targetDir:1}],goal:[895,179,38,56]}
 ];
-const ADMIN_PIN_HASH='329a697fe1f644a8cee26b1f08020c8aa005027ec7cb19145ad60dd7abde653b';
-let currentUser=null,authMode='login',postAuthAction=null;
-let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,levelClock=0,activeMovers=[],activeHazards=[],pendingRecord=null,viewingBoardKey='1-10',lastSavedId=null,clearConfirm=false,returnToFinishAfterLb=false;
+let currentUser=null,authMode='login',postAuthAction=null,gameMode='standard';
+let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,levelClock=0,activeMovers=[],activeHazards=[],pendingRecord=null,viewingBoardKey='1-11',lastSavedId=null,returnToFinishAfterLb=false;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
 // - Holding jump applies continuous upward boost up to maxBoostTime, scaling jump height smoothly with hold duration.
@@ -306,14 +309,19 @@ let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=fa
 const gravity=2650,move=310,jumpStart=-380,jumpBoostAccel=-2950,maxBoostTime=0.22,coyoteDuration=0.09,jumpReleaseDamp=0.65;
 function formatRangeLabel(s,e){const a=String(s+1).padStart(2,'0'),b=String(e+1).padStart(2,'0');return s===e?`Stage ${a} Only`:`Stages ${a}–${b}`;}
 function syncRunUI(){
- const is3=runStart===0&&runEnd===2,is5=runStart===0&&runEnd===4,isMoving=runStart===5&&runEnd===9,is10=runStart===0&&runEnd===9;
- $('preset3').classList.toggle('active',is3);
+ const is5=runStart===0&&runEnd===4,isMoving=runStart===5&&runEnd===9,isFlip=runStart===10&&runEnd===10,is11=runStart===0&&runEnd===10;
  $('preset5').classList.toggle('active',is5);
  $('presetMoving').classList.toggle('active',isMoving);
- $('preset10').classList.toggle('active',is10);
- const label=is3?'3 Levels (01–03)':is5?'5 Levels (01–05)':isMoving?'Moving Stages (06–10)':is10?'10 Levels (01–10)':formatRangeLabel(runStart,runEnd);
- $('activeRunDesc').textContent='Active: '+label;
- $('startEyebrow').textContent=label+' · One stubborn square';
+ $('presetFlip').classList.toggle('active',isFlip);
+ $('preset11').classList.toggle('active',is11);
+ $('modeStandard').classList.toggle('active',gameMode==='standard');
+ $('modeLowG').classList.toggle('active',gameMode==='lowg');
+ $('modeMirror').classList.toggle('active',gameMode==='mirror');
+ $('activeModeDesc').textContent=gameMode==='lowg'?'Low Gravity · Floatier jumps & slower fall':gameMode==='mirror'?'Mirror Mode · Left & right controls inverted':'Standard physics · Flip pads active in Stage 11';
+ const modeTag=gameMode==='lowg'?' [LOW-G]':gameMode==='mirror'?' [MIRROR]':'';
+ const label=is5?'Classic (01–05)':isMoving?'Moving (06–10)':isFlip?'Gravity Flip (11)':is11?'All 11 Levels (01–11)':formatRangeLabel(runStart,runEnd);
+ $('activeRunDesc').textContent='Active: '+label+modeTag;
+ $('startEyebrow').textContent=label+modeTag+' · One stubborn square';
  $('customRangeInput').value=runStart===runEnd?String(runStart+1):`${runStart+1}-${runEnd+1}`;
  $('rangeError').textContent='';
 }
@@ -345,18 +353,23 @@ function syncDynamicEntities(dt=0){
    return {x:s.x+s.dx*t,y:s.y+s.dy*t,w:s.w,h:s.h,base:s};
  });
 }
-function loadLevel(i){level=i;levelClock=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const l=levels[level];player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0,carrier:null};$('stage').textContent=String(level+1).padStart(2,'0')+' / '+String(runEnd+1).padStart(2,'0');$('hint').textContent=l.name;}
-function resetPlayer(){levelClock=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const spawn=levels[level].spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;player.carrier=null;}
+function loadLevel(i){level=i;levelClock=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const l=levels[level];player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0,carrier:null,gravDir:1};$('stage').textContent=String(level+1).padStart(2,'0')+' / '+String(runEnd+1).padStart(2,'0');$('hint').textContent=l.name;}
+function resetPlayer(){levelClock=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const spawn=levels[level].spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;player.carrier=null;player.gravDir=1;}
 function isJumpDown(){return !!(keys[' ']||keys.arrowup||keys.w);}
-function startRobotJump(p){p.vy=jumpStart;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;}
-function getCategoryKey(s=runStart,e=runEnd){return `${s+1}-${e+1}`;}
+function startRobotJump(p){const gDir=p.gravDir||1;const gScale=gameMode==='lowg'?0.76:1;p.vy=jumpStart*gDir*gScale;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;}
+function getCategoryKey(s=runStart,e=runEnd,mode=gameMode){const base=`${s+1}-${e+1}`;return mode==='standard'?base:`${base}:${mode}`;}
 function getCategoryName(key){
- if(key==='1-3')return '3 Levels (01–03)';
- if(key==='1-5')return '5 Levels (01–05)';
- if(key==='6-10')return 'Moving (06–10)';
- if(key==='1-10')return 'All 10 (01–10)';
- const [a,b]=key.split('-').map(Number);
- return formatRangeLabel(a-1,b-1);
+ const [rangePart,modePart]=key.split(':');
+ const modeSuffix=modePart==='lowg'?' · Low-G':modePart==='mirror'?' · Mirror':'';
+ let baseName='';
+ if(rangePart==='1-5')baseName='Classic (01–05)';
+ else if(rangePart==='6-10')baseName='Moving (06–10)';
+ else if(rangePart==='11-11')baseName='Gravity Flip (11)';
+ else if(rangePart==='1-11')baseName='All 11 (01–11)';
+ else if(rangePart==='1-10')baseName='Stages 01–10';
+ else if(rangePart==='1-3')baseName='Stages 01–03';
+ else{const [a,b]=rangePart.split('-').map(Number);baseName=formatRangeLabel(a-1,b-1);}
+ return baseName+modeSuffix;
 }
 function getDisplayUsername(user){
  if(!user)return 'RUNNER';
@@ -364,6 +377,29 @@ function getDisplayUsername(user){
  if(meta.username&&String(meta.username).trim())return String(meta.username).trim().slice(0,16);
  if(user.email)return user.email.split('@')[0].slice(0,16);
  return 'RUNNER';
+}
+async function renderProfileRuns(){
+ if(!currentUser)return;
+ $('profileRunsBody').innerHTML='<div class="lb-empty">LOADING YOUR BEST RUNS...</div>';
+ const {data:runs,error}=await supabase
+   .from('leaderboard')
+   .select('category,time_ms,deaths')
+   .eq('user_id',currentUser.id)
+   .order('time_ms',{ascending:true});
+ if(error){
+   $('profileRunsBody').innerHTML=`<div class="lb-empty">COULD NOT LOAD RUNS.<br>${escapeHtml(error.message)}</div>`;
+   return;
+ }
+ if(!runs||!runs.length){
+   $('profileRunsBody').innerHTML='<div class="lb-empty">NO PERSONAL BESTS YET.<br>COMPLETE ANY SECTION TO RECORD YOUR TIME.</div>';
+   return;
+ }
+ const rows=runs.map(r=>`<tr>
+   <td class="lb-name">${escapeHtml(getCategoryName(r.category))}</td>
+   <td class="lb-num">${formatTime(r.time_ms/1000)}</td>
+   <td class="lb-num">${r.deaths}</td>
+ </tr>`).join('');
+ $('profileRunsBody').innerHTML=`<table class="lb-table"><thead><tr><th>SECTION / MODE</th><th class="lb-num">BEST TIME</th><th class="lb-num">ATTEMPTS</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function syncAuthUI(){
  const loggedIn=!!currentUser;
@@ -374,10 +410,13 @@ function syncAuthUI(){
  $('authSignedOutView').classList.toggle('hidden',loggedIn);
  $('authSignedInView').classList.toggle('hidden',!loggedIn);
  if(loggedIn){
-   $('authTitle').innerHTML='PLAYER<br>PROFILE.';
+   $('authEyebrow').textContent='Player Profile · Global Personal Bests';
+   $('authTitle').innerHTML='YOUR<br>PROFILE.';
    $('signedInBadge').textContent=`@${uname}`;
-   $('signedInEmail').textContent=`Signed in as ${currentUser.email}. Your personal bests sync automatically.`;
+   $('signedInEmail').textContent=currentUser.email;
+   renderProfileRuns();
  }else{
+   $('authEyebrow').textContent='Global Leaderboard Account';
    setAuthMode(authMode);
  }
 }
@@ -476,50 +515,14 @@ async function handleRunSubmission(catKey,timeMs,attemptCount){
 function escapeHtml(str){
  return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
-function sha256Hex(str){
- const K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
- const bytes=new TextEncoder().encode(str),bitLen=bytes.length*8;
- const totalWords=(((bitLen+64)>>9)<<4)+16;
- const words=new Uint32Array(totalWords);
- for(let i=0;i<bytes.length;i++)words[i>>2]|=bytes[i]<<(24-(i%4)*8);
- words[bitLen>>5]|=0x80<<(24-(bitLen%32));
- words[totalWords-1]=bitLen;
- let H=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225];
- const r=(n,x)=>(x>>>n)|(x<<(32-n));
- for(let i=0;i<words.length;i+=16){
-   const W=new Uint32Array(64);
-   W.set(words.subarray(i,i+16));
-   for(let t=16;t<64;t++){
-     const s0=r(7,W[t-15])^r(18,W[t-15])^(W[t-15]>>>3);
-     const s1=r(17,W[t-2])^r(19,W[t-2])^(W[t-2]>>>10);
-     W[t]=(W[t-16]+s0+W[t-7]+s1)>>>0;
-   }
-   let [a,b,c,d,e,f,g,h]=H;
-   for(let t=0;t<64;t++){
-     const S1=r(6,e)^r(11,e)^r(25,e),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[t]+W[t])>>>0;
-     const S0=r(2,a)^r(13,a)^r(22,a),maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)>>>0;
-     h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
-   }
-   H=H.map((v,idx)=>(v+[a,b,c,d,e,f,g,h][idx])>>>0);
- }
- return H.map(v=>v.toString(16).padStart(8,'0')).join('');
-}
-function closeAdminClear(){
- clearConfirm=false;
- $('adminClearBox').classList.add('hidden');
- $('lbDefaultActions').classList.remove('hidden');
- $('adminPinInput').value='';
- $('adminPinError').textContent='';
-}
 async function renderLeaderboard(key){
  viewingBoardKey=key||getCategoryKey();
- closeAdminClear();
  const activeKey=getCategoryKey();
- const tabKeys=['1-3','1-5','6-10','1-10'];
+ const tabKeys=['1-5','6-10','11-11','1-11'];
  if(!tabKeys.includes(activeKey))tabKeys.push(activeKey);
  if(!tabKeys.includes(viewingBoardKey))tabKeys.push(viewingBoardKey);
  $('lbTabs').innerHTML=tabKeys.map(k=>{
-   const shortLabel=k==='1-3'?'01–03':k==='1-5'?'01–05':k==='6-10'?'06–10':k==='1-10'?'ALL 10':getCategoryName(k).toUpperCase();
+   const shortLabel=k==='1-5'?'01–05':k==='6-10'?'06–10':k==='11-11'?'11':k==='1-11'?'ALL 11':getCategoryName(k).toUpperCase();
    return `<button type="button" class="lb-tab${k===viewingBoardKey?' active':''}" data-board="${k}">${shortLabel}</button>`;
  }).join('');
  $('lbTabs').querySelectorAll('.lb-tab').forEach(btn=>{
@@ -590,9 +593,12 @@ function rectHit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function update(dt){
  if(!started||paused||complete)return;
  const l=levels[level],p=player;
+ const gDir=p.gravDir||1;
+ const gravScale=gameMode==='lowg'?0.56:1;
  levelClock+=dt;
  syncDynamicEntities(dt);
  let dir=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+ if(gameMode==='mirror')dir=-dir;
  if(!timerStarted && level===runStart && (dir!==0 || isJumpDown()))timerStarted=true;
  if(timerStarted)elapsed+=dt;
  p.vx=dir*move;
@@ -604,10 +610,10 @@ function update(dt){
    if(p.ground)p.coyote=coyoteDuration;
    else p.coyote=Math.max(0,p.coyote-dt);
 
-   // GD Robot sustained thrust while holding jump
+   // GD Robot sustained thrust while holding jump (works in both normal & inverted gravity)
    if(p.jumpHeld && isJumpDown() && p.boostTimer>0){
      const boostStep=Math.min(dt,p.boostTimer);
-     p.vy+=jumpBoostAccel*boostStep;
+     p.vy+=jumpBoostAccel*gDir*gravScale*boostStep;
      p.boostTimer-=boostStep;
      p.legExtend=Math.min(1,p.legExtend+dt*14);
    }else{
@@ -615,16 +621,43 @@ function update(dt){
      p.legExtend=Math.max(0,p.legExtend-dt*10);
    }
 
-   p.vy+=gravity*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+   p.vy+=gravity*gDir*gravScale*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
  }
  p.x=Math.max(0,Math.min(W-p.w,p.x));
  p.ground=false;
  p.carrier=null;
- for(const q of l.platforms){let r={x:q[0],y:q[1],w:q[2],h:q[3]};if(rectHit(p,r)&&p.vy>=0&&p.y+p.h-p.vy*dt<=r.y+8){p.y=r.y-p.h;p.vy=0;p.ground=true;p.coyote=coyoteDuration;p.boostTimer=0;}}
+ for(const q of l.platforms){
+   let r={x:q[0],y:q[1],w:q[2],h:q[3]};
+   if(gDir===1){
+     if(rectHit(p,r)&&p.vy>=0&&p.y+p.h-p.vy*dt<=r.y+10){p.y=r.y-p.h;p.vy=0;p.ground=true;p.coyote=coyoteDuration;p.boostTimer=0;}
+   }else{
+     if(rectHit(p,r)&&p.vy<=0&&p.y-p.vy*dt>=r.y+r.h-10){p.y=r.y+r.h;p.vy=0;p.ground=true;p.coyote=coyoteDuration;p.boostTimer=0;}
+   }
+ }
  for(const m of activeMovers){
-   const prevBottom=p.y+p.h-p.vy*dt-m.vy;
-   if(rectHit(p,m)&&p.vy>=0&&prevBottom<=m.y+10){
-     p.y=m.y-p.h;p.vy=0;p.ground=true;p.coyote=coyoteDuration;p.boostTimer=0;p.carrier=m;
+   if(gDir===1){
+     const prevBottom=p.y+p.h-p.vy*dt-m.vy;
+     if(rectHit(p,m)&&p.vy>=0&&prevBottom<=m.y+10){
+       p.y=m.y-p.h;p.vy=0;p.ground=true;p.coyote=coyoteDuration;p.boostTimer=0;p.carrier=m;
+     }
+   }else{
+     const prevTop=p.y-p.vy*dt-m.vy;
+     if(rectHit(p,m)&&p.vy<=0&&prevTop>=m.y+m.h-10){
+       p.y=m.y+m.h;p.vy=0;p.ground=true;p.coyote=coyoteDuration;p.boostTimer=0;p.carrier=m;
+     }
+   }
+ }
+ // Gravity Flip Pads
+ if(!p.dead && l.gravityPads){
+   for(const pad of l.gravityPads){
+     if(rectHit(p,pad) && p.gravDir!==pad.targetDir){
+       p.gravDir=pad.targetDir;
+       p.ground=false;
+       p.coyote=0;
+       p.jumpHeld=false;
+       p.boostTimer=0;
+       p.vy=pad.targetDir*110;
+     }
    }
  }
  // GD Robot auto-hop: holding jump continuously chains jumps upon touching ground
@@ -639,11 +672,20 @@ function update(dt){
      : {x:s[0],y:s[1],w:s[2],h:s[3]};
    if(rectHit(p,r))die();
  }
+ if(l.ceilingSpikes){
+   for(const s of l.ceilingSpikes){
+     const isMiniSpike=s[2]<34;
+     const r=isMiniSpike
+       ? {x:s[0]+s[2]*0.37,y:s[1]+s[3]*0.12,w:s[2]*0.26,h:s[3]*0.36}
+       : {x:s[0],y:s[1],w:s[2],h:s[3]};
+     if(rectHit(p,r))die();
+   }
+ }
  for(const h of activeHazards){
    const r={x:h.x+h.w*0.32,y:h.y+h.h*0.42,w:h.w*0.36,h:h.h*0.46};
    if(rectHit(p,r))die();
  }
- if(p.y>H+50)die();
+ if(p.y>H+50||p.y<-80)die();
  if(rectHit(p,{x:l.goal[0],y:l.goal[1],w:l.goal[2],h:l.goal[3]})){
    if(level<runEnd){loadLevel(level+1);noticeTimer=2;}
    else{
@@ -694,8 +736,28 @@ function draw(){
    ctx.beginPath();ctx.moveTo(b.x+b.w/2,b.y+b.h/2);ctx.lineTo(b.x+b.dx+b.w/2,b.y+b.dy+b.h/2);ctx.stroke();
    ctx.setLineDash([]);
  }
+ // gravity flip pads
+ if(l.gravityPads){
+   for(const pad of l.gravityPads){
+     const isUp=pad.targetDir===-1;
+     const col=isUp?'#62f5ff':'#d6ff62';
+     ctx.fillStyle=isUp?'rgba(98,245,255,0.12)':'rgba(214,255,98,0.12)';
+     ctx.fillRect(pad.x,pad.y,pad.w,pad.h);
+     ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.strokeRect(pad.x+0.5,pad.y+0.5,pad.w-1,pad.h-1);
+     // directional chevron
+     const cx=pad.x+pad.w/2,cy=pad.y+pad.h/2;
+     ctx.beginPath();
+     if(isUp){ctx.moveTo(cx-7,cy+4);ctx.lineTo(cx,cy-5);ctx.lineTo(cx+7,cy+4);}
+     else{ctx.moveTo(cx-7,cy-4);ctx.lineTo(cx,cy+5);ctx.lineTo(cx+7,cy-4);}
+     ctx.stroke();
+   }
+ }
  // spikes
  for(const s of l.spikes){ctx.fillStyle='#ff6b62';let count=Math.max(1,Math.floor(s[2]/17));for(let i=0;i<count;i++){let x=s[0]+i*(s[2]/count);ctx.beginPath();ctx.moveTo(x,s[1]+s[3]);ctx.lineTo(x+s[2]/count/2,s[1]);ctx.lineTo(x+s[2]/count,s[1]+s[3]);ctx.closePath();ctx.fill();}}
+ // ceiling spikes (pointing down)
+ if(l.ceilingSpikes){
+   for(const s of l.ceilingSpikes){ctx.fillStyle='#ff6b62';let count=Math.max(1,Math.floor(s[2]/17));for(let i=0;i<count;i++){let x=s[0]+i*(s[2]/count);ctx.beginPath();ctx.moveTo(x,s[1]);ctx.lineTo(x+s[2]/count/2,s[1]+s[3]);ctx.lineTo(x+s[2]/count,s[1]);ctx.closePath();ctx.fill();}}
+ }
  // moving spikes
  for(const h of activeHazards){
    ctx.fillStyle='#ff6b62';
@@ -704,24 +766,32 @@ function draw(){
  }
  // goal gate
  let g=l.goal;ctx.strokeStyle='#d6ff62';ctx.lineWidth=3;ctx.strokeRect(g[0],g[1],g[2],g[3]);ctx.fillStyle='#d6ff62';ctx.fillRect(g[0]+7,g[1]+7,4,g[3]-14);ctx.fillStyle='#899397';ctx.font='10px monospace';ctx.fillText('EXIT',g[0]-2,g[1]-9);
- // player (GD Robot-inspired hydraulic leg stretch + thruster cue on jump)
+ // player (GD Robot-inspired hydraulic leg stretch + thruster cue on jump, supports inverted gravity)
  if(player){
+   const inv=(player.gravDir||1)===-1;
    const ext=Math.round((player.legExtend||0)*6);
    const bodyH=player.h-ext;
-   // hydraulic legs / thruster glow when boosting
+   const bodyY=inv?player.y+ext:player.y;
+   const bodyCol=inv?'#62f5ff':'#d6ff62';
+   const crownCol=inv?'#d4fcff':'#efffc3';
    if(ext>0){
      ctx.fillStyle='#899397';
-     ctx.fillRect(player.x+4,player.y+bodyH,5,ext);
-     ctx.fillRect(player.x+player.w-9,player.y+bodyH,5,ext);
+     const legY=inv?player.y:player.y+bodyH;
+     ctx.fillRect(player.x+4,legY,5,ext);
+     ctx.fillRect(player.x+player.w-9,legY,5,ext);
      if(player.boostTimer>0){
-       ctx.fillStyle='#efffc3';
-       ctx.fillRect(player.x+5,player.y+player.h,3,3);
-       ctx.fillRect(player.x+player.w-8,player.y+player.h,3,3);
+       ctx.fillStyle=crownCol;
+       const jetY=inv?player.y-3:player.y+player.h;
+       ctx.fillRect(player.x+5,jetY,3,3);
+       ctx.fillRect(player.x+player.w-8,jetY,3,3);
      }
    }
-   ctx.fillStyle='#d6ff62';ctx.fillRect(player.x,player.y,player.w,bodyH);
-   ctx.fillStyle='#202629';ctx.fillRect(player.x+16,player.y+Math.min(8,bodyH-6),4,4);
-   ctx.fillStyle='#efffc3';ctx.fillRect(player.x,player.y,player.w,3);
+   ctx.fillStyle=bodyCol;ctx.fillRect(player.x,bodyY,player.w,bodyH);
+   ctx.fillStyle='#202629';
+   const eyeY=inv?bodyY+bodyH-Math.min(12,bodyH-2):bodyY+Math.min(8,bodyH-6);
+   ctx.fillRect(player.x+16,eyeY,4,4);
+   ctx.fillStyle=crownCol;
+   ctx.fillRect(player.x,inv?bodyY+bodyH-3:bodyY,player.w,3);
  }
  // level label
  const totalInRun=runEnd-runStart+1,posInRun=level-runStart+1;
@@ -741,11 +811,7 @@ window.addEventListener('keydown',e=>{
    if(e.key==='Escape'){e.preventDefault();closeAuthModal();}
    return;
  }
- if(document.activeElement===$('adminPinInput')){
-   if(e.key==='Enter'){e.preventDefault();$('confirmClearBtn').click();}
-   if(e.key==='Escape'){e.preventDefault();$('cancelClearBtn').click();}
-   return;
- }
+
  let k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();keys[k]=true;
  if([' ','arrowup','w','a','d','arrowleft','arrowright'].includes(k)&&started&&!paused&&!complete&&level===runStart&&!timerStarted){
    timerStarted=true;
@@ -768,9 +834,9 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{
  const k=e.key.toLowerCase();keys[k]=false;
  if((k===' '||k==='arrowup'||k==='w')&&player&&player.jumpHeld){
-   // Releasing jump stops the Robot's upward boost immediately and snappily enters fall.
+   const gDir=player.gravDir||1;
    player.boostTimer=0;
-   if(player.vy<0)player.vy*=jumpReleaseDamp;
+   if((gDir===1&&player.vy<0)||(gDir===-1&&player.vy>0))player.vy*=jumpReleaseDamp;
    player.jumpHeld=false;
  }
 });
@@ -828,28 +894,7 @@ $('signOutBtn').onclick=async()=>{
  currentUser=null;
  syncAuthUI();
 };
-$('clearBoardBtn').onclick=()=>{
- $('lbDefaultActions').classList.add('hidden');
- $('adminClearBox').classList.remove('hidden');
- $('adminPinInput').value='';
- $('adminPinError').textContent='';
- setTimeout(()=>$('adminPinInput').focus(),20);
-};
-$('cancelClearBtn').onclick=closeAdminClear;
-$('confirmClearBtn').onclick=async()=>{
- const entered=$('adminPinInput').value.trim();
- if(sha256Hex(entered)!==ADMIN_PIN_HASH){
-   $('adminPinError').textContent='INCORRECT ADMIN CODE';
-   $('adminPinInput').select();
-   return;
- }
- const {error}=await supabase.from('leaderboard').delete().eq('category',viewingBoardKey);
- if(error){
-   $('adminPinError').textContent=error.message.toUpperCase();
-   return;
- }
- renderLeaderboard(viewingBoardKey);
-};
+
 $('recordLoginBtn').onclick=()=>{
  const rec=pendingRecord;
  openAuthModal(()=>{
@@ -882,10 +927,19 @@ supabase.auth.onAuthStateChange((_event,session)=>{
 });
 $('openSpeedrun').onclick=()=>{if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('leaderboardMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
 $('closeSpeedrun').onclick=()=>{$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;};
-$('preset3').onclick=()=>setRunRange(0,2);
+function setGameMode(m){
+ gameMode=m;
+ syncRunUI();
+ if(started)restart();
+ else loadLevel(runStart);
+}
+$('modeStandard').onclick=()=>setGameMode('standard');
+$('modeLowG').onclick=()=>setGameMode('lowg');
+$('modeMirror').onclick=()=>setGameMode('mirror');
 $('preset5').onclick=()=>setRunRange(0,4);
 $('presetMoving').onclick=()=>setRunRange(5,9);
-$('preset10').onclick=()=>setRunRange(0,9);
+$('presetFlip').onclick=()=>setRunRange(10,10);
+$('preset11').onclick=()=>setRunRange(0,10);
 $('applyCustomRange').onclick=()=>{
  const parsed=parseLevelRange($('customRangeInput').value);
  if(!parsed){$('rangeError').textContent=`Enter 1–${levels.length} or a valid range like 1-4.`;return;}
