@@ -32,8 +32,15 @@ button:hover{background:#e4ff9a;transform:translateY(-1px)}
 .text-button{margin-top:14px;background:transparent;color:var(--muted);padding:9px 14px}
 .text-button:hover{background:transparent;color:var(--text);transform:none}
 button:focus-visible{outline:2px solid white;outline-offset:4px}
+.header-actions{display:flex;align-items:center;gap:8px}
 .reset-trigger{background:transparent;color:var(--text);border:1px solid var(--line);padding:9px 12px;font:11px 'DM Mono',monospace;letter-spacing:1px}
 .reset-trigger:hover{background:#252b2e;color:var(--accent)}
+.sr-panel{margin:18px 0 22px;border:1px solid var(--line);background:#15191b;text-align:left}
+.sr-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-bottom:1px solid #242a2e;font-size:13px}
+.sr-row:last-child{border-bottom:0}
+.sr-label{color:var(--text);font-weight:500}
+.sr-desc{display:block;font:11px 'DM Mono',monospace;color:var(--muted);margin-top:2px}
+.sr-pill{font:10px 'DM Mono',monospace;letter-spacing:1px;color:var(--accent);background:#202629;border:1px solid #353e43;padding:4px 8px;white-space:nowrap}
 .secondary{background:transparent;color:var(--text);border:1px solid var(--line);margin-left:8px}
 .secondary:hover{background:#252b2e}
 .bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:13px;color:var(--muted);font:11px 'DM Mono',monospace;flex-wrap:wrap}
@@ -51,16 +58,19 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
       <div class="stats">
         <div class="stat">Attempts<b id="deaths">0</b></div>
         <div class="stat">Time<b id="time">00:00.0</b></div>
-        <div class="stat">Stage<b id="stage">01 / 03</b></div>
+        <div class="stat">Stage<b id="stage">01 / 05</b></div>
       </div>
-      <button class="reset-trigger" id="openReset" aria-haspopup="dialog" aria-controls="resetMenu">RESET RUN</button>
+      <div class="header-actions">
+        <button class="reset-trigger" id="openSpeedrun" aria-haspopup="dialog" aria-controls="speedrunMenu">SPEEDRUN</button>
+        <button class="reset-trigger" id="openReset" aria-haspopup="dialog" aria-controls="resetMenu">RESET RUN</button>
+      </div>
     </div>
   </header>
   <section class="frame">
     <canvas id="game" width="960" height="540" aria-label="One More Attempt platform game"></canvas>
     <div class="overlay" id="start">
       <div class="dialog">
-        <div class="eyebrow">Three short courses · One stubborn square</div>
+        <div class="eyebrow">Five short courses · One stubborn square</div>
         <h1>ONE MORE<br>ATTEMPT.</h1>
         <p>It's not a long game. It's just one more jump, then one more, then one more.</p>
         <button id="play">START RUN&nbsp; ↗</button>
@@ -70,7 +80,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
       <div class="dialog">
         <div class="eyebrow">Run complete</div>
         <h1>YOU<br>MADE IT.</h1>
-        <p id="result">All three stages cleared.</p>
+        <p id="result">All five stages cleared.</p>
         <button id="again">PLAY AGAIN&nbsp; ↗</button>
       </div>
     </div>
@@ -86,6 +96,27 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <button class="text-button" id="cancelReset">CANCEL</button>
       </div>
     </div>
+    <div class="overlay hidden" id="speedrunMenu" role="dialog" aria-modal="true" aria-labelledby="speedrunTitle">
+      <div class="dialog">
+        <div class="eyebrow">Timer &amp; Runner Tools</div>
+        <h1 id="speedrunTitle">SPEEDRUN<br>SETTINGS.</h1>
+        <div class="sr-panel" id="speedrunSettingsBody">
+          <div class="sr-row">
+            <div><span class="sr-label">First-Input Timer</span><span class="sr-desc">Starts clock on initial movement or jump</span></div>
+            <span class="sr-pill">ACTIVE</span>
+          </div>
+          <div class="sr-row">
+            <div><span class="sr-label">Stage Splits &amp; PB</span><span class="sr-desc">Per-stage split comparison &amp; best times</span></div>
+            <span class="sr-pill">COMING SOON</span>
+          </div>
+          <div class="sr-row">
+            <div><span class="sr-label">Precision &amp; HUD Options</span><span class="sr-desc">Milliseconds toggle, attempt counter &amp; input display</span></div>
+            <span class="sr-pill">COMING SOON</span>
+          </div>
+        </div>
+        <button id="closeSpeedrun">DONE</button>
+      </div>
+    </div>
     <div class="overlay hidden" id="pause">
       <div class="dialog">
         <div class="eyebrow">Taking a breather?</div><h1>PAUSED.</h1>
@@ -97,7 +128,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
   <footer class="bottom">
     <div class="keys"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> move <kbd>SPACE</kbd> jump</div>
     <div><span class="message" id="hint">Find the exit. Try not to become a statistic.</span></div>
-    <div><kbd>R</kbd> restart <kbd>P</kbd> pause</div>
+    <div><kbd>R</kbd> stage <kbd>⇧R</kbd> full reset <kbd>P</kbd> pause</div>
   </footer>
 </main>
 <script>
@@ -106,9 +137,11 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 const W=960,H=540;
 const levels=[
- {name:'THE INTRODUCTION',spawn:[65,440], platforms:[[0,490,960,50],[190,420,130,18],[390,350,120,18],[590,285,110,18],[780,220,180,18]],spikes:[[340,474,34,16],[520,474,34,16],[710,474,34,16],[835,204,28,16]],goal:[880,164,38,56]},
+ {name:'THE INTRODUCTION',spawn:[65,440], platforms:[[0,490,960,50],[190,420,130,18],[390,350,120,18],[590,285,110,18],[780,220,180,18]],spikes:[[340,474,34,16],[520,474,34,16],[710,474,34,16],[241,404,28,16],[835,204,28,16]],goal:[880,164,38,56]},
  {name:'A LITTLE LESS ROOM',spawn:[55,440],platforms:[[0,490,960,50],[145,420,95,18],[300,350,90,18],[450,285,95,18],[610,350,85,18],[755,275,80,18],[875,210,85,18]],spikes:[[255,474,38,16],[390,474,38,16],[535,474,38,16],[695,474,38,16],[820,474,38,16],[490,269,28,16]],goal:[900,154,38,56]},
- {name:'NO ROOM FOR ERROR',spawn:[55,440],platforms:[[0,490,960,50],[125,420,75,18],[255,355,70,18],[375,290,70,18],[495,355,70,18],[615,290,70,18],[735,225,70,18],[855,160,105,18]],spikes:[[215,474,38,16],[335,474,38,16],[455,474,38,16],[575,474,38,16],[695,474,38,16],[815,474,38,16],[405,274,28,16],[645,274,28,16]],goal:[900,104,38,56]}
+ {name:'NO ROOM FOR ERROR',spawn:[55,440],platforms:[[0,490,960,50],[125,420,75,18],[255,355,70,18],[375,290,70,18],[495,355,70,18],[615,290,70,18],[735,225,70,18],[855,160,105,18]],spikes:[[215,474,38,16],[335,474,38,16],[455,474,38,16],[575,474,38,16],[695,474,38,16],[815,474,38,16],[405,274,28,16],[645,274,28,16]],goal:[900,104,38,56]},
+ {name:'STEPPING STONES',spawn:[50,440],platforms:[[0,490,960,50],[125,415,68,18],[255,335,64,18],[385,255,92,18],[545,340,64,18],[675,260,64,18],[805,185,155,18]],spikes:[[205,474,38,16],[330,474,38,16],[460,474,38,16],[590,474,38,16],[720,474,38,16],[845,474,38,16],[417,239,28,16],[845,169,28,16]],goal:[900,129,38,56]},
+ {name:'RHYTHM & PRECISION',spawn:[45,440],platforms:[[0,490,960,50],[115,410,60,18],[235,325,60,18],[365,245,60,18],[490,320,88,18],[645,240,58,18],[765,160,58,18],[875,115,85,18]],spikes:[[185,474,38,16],[310,474,38,16],[435,474,38,16],[560,474,38,16],[685,474,38,16],[810,474,38,16],[520,304,28,16]],goal:[905,59,38,56]}
 ];
 let level=0,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0;
 // Geometry Dash Robot jump physics:
@@ -117,15 +150,17 @@ let level=0,player,keys={},deaths=0,started=false,paused=false,complete=false,ti
 // - Releasing jump immediately stops the boost and transitions cleanly into high-gravity fall.
 // - Holding jump upon landing immediately triggers the next jump (GD auto-hop).
 const gravity=2650,move=310,jumpStart=-380,jumpBoostAccel=-2950,maxBoostTime=0.22,coyoteDuration=0.09,jumpReleaseDamp=0.65;
-function loadLevel(i){level=i;const l=levels[level];player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0};$('stage').textContent=String(level+1).padStart(2,'0')+' / 03';$('hint').textContent=l.name;}
+function loadLevel(i){level=i;const l=levels[level];player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0};$('stage').textContent=String(level+1).padStart(2,'0')+' / '+String(levels.length).padStart(2,'0');$('hint').textContent=l.name;}
 function resetPlayer(){const spawn=levels[level].spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;}
 function isJumpDown(){return !!(keys[' ']||keys.arrowup||keys.w);}
 function startRobotJump(p){p.vy=jumpStart;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;}
-function restart(){deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(0);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');$('resetMenu').classList.add('hidden');started=true;paused=false;$('pause').classList.add('hidden');}
+function restart(){deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(0);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');$('resetMenu').classList.add('hidden');$('speedrunMenu').classList.add('hidden');started=true;paused=false;$('pause').classList.add('hidden');}
 function restartCurrentLevel(){
  const current=level;
+ if(current===0){elapsed=0;timerStarted=false;}
  loadLevel(current);
  $('resetMenu').classList.add('hidden');
+ $('speedrunMenu').classList.add('hidden');
  $('finish').classList.add('hidden');
  $('start').classList.add('hidden');
  started=true;paused=false;complete=false;
@@ -174,7 +209,7 @@ function update(dt){
  if(p.y>H+50)die();
  if(rectHit(p,{x:l.goal[0],y:l.goal[1],w:l.goal[2],h:l.goal[3]})){
    if(level<levels.length-1){loadLevel(level+1);noticeTimer=2;}
-   else{complete=true;$('result').textContent=`Three stages cleared in ${formatTime(elapsed)} with ${deaths} ${deaths===1?'attempt':'attempts'}.`; $('finish').classList.remove('hidden');}
+   else{complete=true;$('result').textContent=`All ${levels.length} stages cleared in ${formatTime(elapsed)} with ${deaths} ${deaths===1?'attempt':'attempts'}.`; $('finish').classList.remove('hidden');}
  }
  if(noticeTimer>0)noticeTimer-=dt;else $('hint').textContent=l.name;
 }
@@ -215,8 +250,8 @@ function draw(){
    ctx.fillStyle='#efffc3';ctx.fillRect(player.x,player.y,player.w,3);
  }
  // level label
- ctx.fillStyle='#899397';ctx.font='11px "DM Mono",monospace';ctx.fillText('01—03'.replace('01',String(level+1).padStart(2,'0')),24,30);
- ctx.fillStyle='#303a3e';ctx.fillRect(24,42,100,2);ctx.fillStyle='#d6ff62';ctx.fillRect(24,42,100*(level+1)/3,2);
+ ctx.fillStyle='#899397';ctx.font='11px "DM Mono",monospace';ctx.fillText(String(level+1).padStart(2,'0')+'—'+String(levels.length).padStart(2,'0'),24,30);
+ ctx.fillStyle='#303a3e';ctx.fillRect(24,42,100,2);ctx.fillStyle='#d6ff62';ctx.fillRect(24,42,100*(level+1)/levels.length,2);
  if(!started){ctx.fillStyle='#899397';ctx.font='12px monospace';ctx.fillText('MOVE  /  JUMP  /  REPEAT',24,510);}
 }
 function loop(t){let dt=Math.min((t-last)/1000||0,0.033);last=t;update(dt);draw();$('time').textContent=formatTime(elapsed);requestAnimationFrame(loop);}
@@ -227,9 +262,15 @@ window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if([' ','arrowup
  if((k===' '||k==='arrowup'||k==='w')&&!e.repeat&&started&&!paused&&!complete&&!player.dead){
    if(player.ground||player.coyote>0){startRobotJump(player);}
  }
- if(k==='r'&&started) {if(complete)restart();else resetPlayer();}
- if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
- if(k==='escape'&&!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
+ if(k==='r'&&!e.repeat&&started){
+   if(e.shiftKey||complete)restart();
+   else restartCurrentLevel();
+ }
+ if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+ if(k==='escape'){
+   if(!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
+   if(!$('speedrunMenu').classList.contains('hidden')){$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;}
+ }
 });
 window.addEventListener('keyup',e=>{
  const k=e.key.toLowerCase();keys[k]=false;
@@ -241,7 +282,9 @@ window.addEventListener('keyup',e=>{
  }
 });
 $('play').onclick=restart;$('again').onclick=restart;$('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
-$('openReset').onclick=()=>{if(!started)return;paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.remove('hidden');};
+$('openSpeedrun').onclick=()=>{if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
+$('closeSpeedrun').onclick=()=>{$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;};
+$('openReset').onclick=()=>{if(!started)return;paused=true;$('pause').classList.add('hidden');$('speedrunMenu').classList.add('hidden');$('resetMenu').classList.remove('hidden');};
 $('resetFull').onclick=restart;
 $('resetLevel').onclick=restartCurrentLevel;
 $('cancelReset').onclick=()=>{$('resetMenu').classList.add('hidden');paused=false};
