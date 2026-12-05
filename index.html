@@ -90,9 +90,28 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px solid #394247;border-bottom-width:2px;padding:4px 7px;min-width:24px;text-align:center}
 .message{color:var(--accent)}
 @media(max-width:600px){body{padding:10px}.top{align-items:start;flex-direction:column}.header-right{width:100%;justify-content:space-between;gap:10px}.stats{flex:1;justify-content:space-between;gap:10px}.reset-trigger{white-space:nowrap}.bottom{font-size:10px}}
+
+.drop-overlay{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#101416eb;backdrop-filter:blur(6px);padding:24px}
+.drop-box{width:min(480px,100%);border:2px dashed var(--accent);background:#15191b;padding:42px 24px;text-align:center}
+.music-dropzone{border:1.5px dashed #434e54;background:#111315;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.music-dropzone:hover,.music-dropzone.dragover{border-color:var(--accent);background:#1a2018}
+.music-dropzone-title{font:700 13px 'Space Grotesk',sans-serif;color:var(--text);letter-spacing:.4px}
+.music-dropzone-sub{font:11px 'DM Mono',monospace;color:var(--muted);margin-top:5px}
+.music-track-name{font:12px 'DM Mono',monospace;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.music-vol-row{display:flex;align-items:center;gap:12px}
+.music-slider{flex:1;accent-color:var(--accent);cursor:pointer;height:4px;background:#283034}
+.music-val{font:11px 'DM Mono',monospace;color:var(--accent);min-width:36px;text-align:right}
 </style>
 </head>
 <body>
+<div class="drop-overlay hidden" id="dropOverlay">
+  <div class="drop-box">
+    <div class="eyebrow">Custom Soundtrack</div>
+    <h1 style="font-size:clamp(30px,5vw,44px);margin:12px 0">DROP AUDIO<br>FILE HERE.</h1>
+    <p style="color:#aeb8b7;font-size:13px;margin:0">Supports MP3, WAV, OGG, M4A, FLAC &amp; more</p>
+  </div>
+</div>
 <main class="shell">
   <header class="top">
     <div><div class="brand">ONE MORE <span>ATTEMPT.</span></div><div class="sub">A SMALL GAME ABOUT NOT GIVING UP</div></div>
@@ -104,6 +123,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
       </div>
       <div class="header-actions">
         <button class="reset-trigger" id="openAuth" aria-haspopup="dialog" aria-controls="authMenu">LOG IN</button>
+        <button class="reset-trigger" id="openMusic" aria-haspopup="dialog" aria-controls="musicMenu">MUSIC</button>
         <button class="reset-trigger" id="openLeaderboard" aria-haspopup="dialog" aria-controls="leaderboardMenu">TOP 10</button>
         <button class="reset-trigger" id="openSpeedrun" aria-haspopup="dialog" aria-controls="speedrunMenu">SPEEDRUN</button>
         <button class="reset-trigger" id="openReset" aria-haspopup="dialog" aria-controls="resetMenu">RESET RUN</button>
@@ -120,6 +140,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="reset-actions">
           <button id="play">START RUN&nbsp; ↗</button>
           <button class="secondary" id="startAuth">LOG IN</button>
+          <button class="secondary" id="startMusic">MUSIC</button>
           <button class="secondary" id="startSpeedrun">RUN OPTIONS</button>
           <button class="secondary" id="startLeaderboard">TOP 10</button>
         </div>
@@ -263,6 +284,41 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <button id="closeSpeedrun">DONE</button>
       </div>
     </div>
+    <div class="overlay hidden" id="musicMenu" role="dialog" aria-modal="true" aria-labelledby="musicTitle">
+      <div class="dialog">
+        <div class="eyebrow">Custom Soundtrack</div>
+        <h1 id="musicTitle">GAME<br>MUSIC.</h1>
+        <div class="sr-panel">
+          <div class="sr-row sr-col">
+            <input type="file" id="musicFileInput" accept="audio/*" class="hidden">
+            <div class="music-dropzone" id="musicDropzone" tabindex="0" role="button" aria-label="Choose or drop an audio file">
+              <div class="music-dropzone-title">DRAG &amp; DROP AUDIO FILE HERE</div>
+              <div class="music-dropzone-sub">or click to browse · MP3, WAV, OGG, M4A, FLAC</div>
+            </div>
+            <div class="sr-error" id="musicError" aria-live="polite"></div>
+          </div>
+          <div class="sr-row sr-col">
+            <div>
+              <span class="sr-label">Loaded Track</span>
+              <span class="music-track-name" id="musicTrackName">NO TRACK LOADED</span>
+            </div>
+            <div class="music-controls">
+              <button type="button" class="sr-opt" id="musicPlayPause" disabled>PLAY</button>
+              <button type="button" class="sr-opt active" id="musicLoopBtn">LOOP: ON</button>
+              <button type="button" class="sr-opt" id="musicClearBtn" disabled>CLEAR</button>
+            </div>
+          </div>
+          <div class="sr-row sr-col">
+            <div class="music-vol-row">
+              <span class="sr-label">Volume</span>
+              <input type="range" id="musicVolume" class="music-slider" min="0" max="100" value="60" aria-label="Music volume">
+              <span class="music-val" id="musicVolumeVal">60%</span>
+            </div>
+          </div>
+        </div>
+        <button id="closeMusic">DONE</button>
+      </div>
+    </div>
     <div class="overlay hidden" id="pause">
       <div class="dialog">
         <div class="eyebrow">Taking a breather?</div><h1>PAUSED.</h1>
@@ -274,7 +330,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
   <footer class="bottom">
     <div class="keys"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> move <kbd>SPACE</kbd> jump</div>
     <div><span class="message" id="hint">Find the exit. Try not to become a statistic.</span></div>
-    <div><kbd>R</kbd> stage <kbd>⇧R</kbd> full reset <kbd>P</kbd> pause</div>
+    <div><kbd>R</kbd> stage <kbd>⇧R</kbd> full <kbd>M</kbd> mute <kbd>P</kbd> pause</div>
   </footer>
 </main>
 <script type="module">
@@ -612,6 +668,7 @@ function closeAllModals(){
  $('leaderboardMenu').classList.add('hidden');
  $('recordMenu').classList.add('hidden');
  $('authMenu').classList.add('hidden');
+ $('musicMenu').classList.add('hidden');
 }
 function restart(){pendingRecord=null;returnToFinishAfterLb=false;deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(runStart);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');closeAllModals();started=true;paused=false;$('pause').classList.add('hidden');}
 function restartCurrentLevel(){
@@ -890,9 +947,16 @@ window.addEventListener('keydown',e=>{
    if(e.shiftKey||complete)restart();
    else restartCurrentLevel();
  }
- if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')&&$('leaderboardMenu').classList.contains('hidden')&&$('authMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+ if(k==='m'&&!e.repeat&&customAudio&&customAudioUrl){
+   customAudio.muted=!customAudio.muted;
+   syncMusicUI();
+   noticeTimer=1.6;
+   $('hint').textContent=customAudio.muted?'♪ MUSIC MUTED':'♪ MUSIC UNMUTED';
+ }
+ if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')&&$('leaderboardMenu').classList.contains('hidden')&&$('authMenu').classList.contains('hidden')&&$('musicMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
  if(k==='escape'){
    if(!$('authMenu').classList.contains('hidden')){closeAuthModal();}
+   if(!$('musicMenu').classList.contains('hidden')){$('musicMenu').classList.add('hidden');if(started&&!complete)paused=false;}
    if(!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
    if(!$('speedrunMenu').classList.contains('hidden')){$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;}
    if(!$('leaderboardMenu').classList.contains('hidden')){$('leaderboardMenu').classList.add('hidden');if(returnToFinishAfterLb){returnToFinishAfterLb=false;$('finish').classList.remove('hidden');}else if(started&&!complete)paused=false;}
@@ -1017,6 +1081,149 @@ $('openReset').onclick=()=>{if(!started)return;paused=true;$('pause').classList.
 $('resetFull').onclick=restart;
 $('resetLevel').onclick=restartCurrentLevel;
 $('cancelReset').onclick=()=>{$('resetMenu').classList.add('hidden');paused=false};
+
+// Custom Music Player & Drag-and-Drop Audio Loader
+const customAudio=new Audio();
+customAudio.loop=true;
+customAudio.volume=0.6;
+let customAudioUrl=null,customTrackTitle='',pendingAutoplay=false,dragDepth=0;
+
+function syncMusicUI(){
+ const hasTrack=!!customAudioUrl;
+ const isPlaying=hasTrack&&!customAudio.paused;
+ $('musicTrackName').textContent=hasTrack?customTrackTitle:'NO TRACK LOADED';
+ $('musicPlayPause').disabled=!hasTrack;
+ $('musicClearBtn').disabled=!hasTrack;
+ $('musicPlayPause').textContent=isPlaying?'PAUSE':'PLAY';
+ $('musicLoopBtn').textContent=customAudio.loop?'LOOP: ON':'LOOP: OFF';
+ $('musicLoopBtn').classList.toggle('active',customAudio.loop);
+ const headerLabel=!hasTrack?'MUSIC':customAudio.muted?'♪ MUTED':isPlaying?'♪ PLAYING':'♪ PAUSED';
+ $('openMusic').textContent=headerLabel;
+ $('openMusic').classList.toggle('signed-in',hasTrack);
+ $('startMusic').textContent=hasTrack?'♪ MUSIC':'MUSIC';
+}
+
+function tryPlayCustomAudio(){
+ if(!customAudioUrl)return;
+ customAudio.play().then(()=>{
+   pendingAutoplay=false;
+   syncMusicUI();
+ }).catch(()=>{
+   pendingAutoplay=true;
+   syncMusicUI();
+ });
+}
+
+function loadAudioFile(file){
+ if(!file)return;
+ const isAudio=(file.type&&file.type.startsWith('audio/'))||/\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(file.name);
+ if(!isAudio){
+   $('musicError').textContent='PLEASE CHOOSE AN AUDIO FILE (MP3, WAV, OGG, M4A, FLAC)';
+   return;
+ }
+ $('musicError').textContent='';
+ if(customAudioUrl)URL.revokeObjectURL(customAudioUrl);
+ customAudioUrl=URL.createObjectURL(file);
+ customTrackTitle=file.name;
+ customAudio.src=customAudioUrl;
+ customAudio.currentTime=0;
+ tryPlayCustomAudio();
+ syncMusicUI();
+ noticeTimer=2.4;
+ $('hint').textContent='♪ LOADED: '+file.name.toUpperCase();
+}
+
+function clearAudioTrack(){
+ customAudio.pause();
+ if(customAudioUrl){URL.revokeObjectURL(customAudioUrl);customAudioUrl=null;}
+ customAudio.removeAttribute('src');
+ customAudio.load();
+ customTrackTitle='';
+ pendingAutoplay=false;
+ $('musicFileInput').value='';
+ $('musicError').textContent='';
+ syncMusicUI();
+}
+
+function openMusicModal(){
+ if(started&&!complete)paused=true;
+ $('pause').classList.add('hidden');
+ $('resetMenu').classList.add('hidden');
+ $('speedrunMenu').classList.add('hidden');
+ $('leaderboardMenu').classList.add('hidden');
+ $('authMenu').classList.add('hidden');
+ $('musicError').textContent='';
+ syncMusicUI();
+ $('musicMenu').classList.remove('hidden');
+}
+
+$('openMusic').onclick=openMusicModal;
+$('startMusic').onclick=openMusicModal;
+$('closeMusic').onclick=()=>{$('musicMenu').classList.add('hidden');if(started&&!complete)paused=false;};
+$('musicDropzone').onclick=()=>$('musicFileInput').click();
+$('musicDropzone').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('musicFileInput').click();}};
+$('musicFileInput').onchange=e=>{if(e.target.files&&e.target.files[0])loadAudioFile(e.target.files[0]);};
+$('musicPlayPause').onclick=()=>{
+ if(!customAudioUrl)return;
+ if(customAudio.paused)tryPlayCustomAudio();
+ else{customAudio.pause();syncMusicUI();}
+};
+$('musicLoopBtn').onclick=()=>{customAudio.loop=!customAudio.loop;syncMusicUI();};
+$('musicClearBtn').onclick=clearAudioTrack;
+$('musicVolume').oninput=e=>{
+ const val=Number(e.target.value);
+ customAudio.volume=val/100;
+ if(val>0&&customAudio.muted)customAudio.muted=false;
+ $('musicVolumeVal').textContent=val+'%';
+ syncMusicUI();
+};
+customAudio.addEventListener('play',syncMusicUI);
+customAudio.addEventListener('pause',syncMusicUI);
+customAudio.addEventListener('ended',syncMusicUI);
+
+// Resume deferred audio on first user interaction if browser blocked immediate autoplay
+['pointerdown','keydown'].forEach(evt=>{
+ window.addEventListener(evt,()=>{if(pendingAutoplay&&customAudioUrl)tryPlayCustomAudio();},{passive:true});
+});
+
+// Dropzone & Global Window Drag-and-Drop
+const dz=$('musicDropzone');
+['dragenter','dragover'].forEach(evt=>{
+ dz.addEventListener(evt,e=>{e.preventDefault();e.stopPropagation();dz.classList.add('dragover');});
+});
+['dragleave','drop'].forEach(evt=>{
+ dz.addEventListener(evt,e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('dragover');});
+});
+dz.addEventListener('drop',e=>{
+ const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+ if(file)loadAudioFile(file);
+});
+
+window.addEventListener('dragenter',e=>{
+ if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files')){
+   e.preventDefault();
+   dragDepth++;
+   $('dropOverlay').classList.remove('hidden');
+ }
+});
+window.addEventListener('dragover',e=>{
+ if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault();
+});
+window.addEventListener('dragleave',e=>{
+ if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files')){
+   dragDepth=Math.max(0,dragDepth-1);
+   if(dragDepth===0)$('dropOverlay').classList.add('hidden');
+ }
+});
+window.addEventListener('drop',e=>{
+ if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){
+   e.preventDefault();
+   dragDepth=0;
+   $('dropOverlay').classList.add('hidden');
+   loadAudioFile(e.dataTransfer.files[0]);
+ }
+});
+syncMusicUI();
 syncRunUI();loadLevel(runStart);requestAnimationFrame(loop);
 })();
 </script>
