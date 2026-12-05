@@ -93,23 +93,46 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
 
 .drop-overlay{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#101416eb;backdrop-filter:blur(6px);padding:24px}
 .drop-box{width:min(480px,100%);border:2px dashed var(--accent);background:#15191b;padding:42px 24px;text-align:center}
-.music-dropzone{border:1.5px dashed #434e54;background:#111315;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+
+.music-dialog{width:min(520px,100%)}
+.music-dropzone{border:1.5px dashed #434e54;background:#111315;padding:15px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
 .music-dropzone:hover,.music-dropzone.dragover{border-color:var(--accent);background:#1a2018}
-.music-dropzone-title{font:700 13px 'Space Grotesk',sans-serif;color:var(--text);letter-spacing:.4px}
-.music-dropzone-sub{font:11px 'DM Mono',monospace;color:var(--muted);margin-top:5px}
-.music-track-name{font:12px 'DM Mono',monospace;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.music-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.music-dropzone-title{font:700 12px 'Space Grotesk',sans-serif;color:var(--text);letter-spacing:.4px}
+.music-dropzone-sub{font:10px 'DM Mono',monospace;color:var(--muted);margin-top:4px}
+.music-header-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.music-sync-badge{font:10px 'DM Mono',monospace;letter-spacing:.7px;padding:3px 7px;border:1px solid #353e43;background:#202629;color:var(--muted);white-space:nowrap}
+.music-sync-badge.synced{border-color:#4b5c2b;color:var(--accent)}
+.music-sync-badge.syncing{border-color:#5b5329;color:#ffd862}
+.music-track-name{font:12px 'DM Mono',monospace;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.music-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.music-controls .sr-opt{padding:8px 6px;font-size:10px}
+.playlist-wrap{border:1px solid #283034;background:#111315;max-height:165px;overflow-y:auto}
+.playlist-empty{padding:18px 12px;text-align:center;font:11px 'DM Mono',monospace;color:var(--muted)}
+.pl-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #1e2326;font:11px 'DM Mono',monospace;cursor:pointer}
+.pl-row:last-child{border-bottom:0}
+.pl-row:hover{background:#1b2023}
+.pl-row.active{background:#22291c;color:var(--accent)}
+.pl-idx{color:var(--muted);min-width:20px;font-size:10px}
+.pl-row.active .pl-idx{color:var(--accent);font-weight:700}
+.pl-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-tag{font-size:9px;padding:2px 5px;border:1px solid #353e43;color:var(--muted);background:#191d20}
+.pl-tag.cloud{border-color:#4b5c2b;color:var(--accent)}
+.pl-actions{display:flex;gap:3px}
+.pl-btn{background:#1c2124;color:var(--muted);border:1px solid #30373b;padding:3px 6px;font:10px 'DM Mono',monospace;line-height:1}
+.pl-btn:hover{background:#283034;color:var(--text);transform:none}
+.pl-btn.del:hover{color:var(--danger);border-color:#5a2d2b}
 .music-vol-row{display:flex;align-items:center;gap:12px}
 .music-slider{flex:1;accent-color:var(--accent);cursor:pointer;height:4px;background:#283034}
 .music-val{font:11px 'DM Mono',monospace;color:var(--accent);min-width:36px;text-align:right}
+
 </style>
 </head>
 <body>
 <div class="drop-overlay hidden" id="dropOverlay">
   <div class="drop-box">
-    <div class="eyebrow">Custom Soundtrack</div>
-    <h1 style="font-size:clamp(30px,5vw,44px);margin:12px 0">DROP AUDIO<br>FILE HERE.</h1>
-    <p style="color:#aeb8b7;font-size:13px;margin:0">Supports MP3, WAV, OGG, M4A, FLAC &amp; more</p>
+    <div class="eyebrow">Custom Playlist</div>
+    <h1 style="font-size:clamp(30px,5vw,44px);margin:12px 0">DROP AUDIO<br>TO ADD.</h1>
+    <p style="color:#aeb8b7;font-size:13px;margin:0">Drop one or multiple tracks · MP3, WAV, OGG, M4A, FLAC</p>
   </div>
 </div>
 <main class="shell">
@@ -285,27 +308,43 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
       </div>
     </div>
     <div class="overlay hidden" id="musicMenu" role="dialog" aria-modal="true" aria-labelledby="musicTitle">
-      <div class="dialog">
-        <div class="eyebrow">Custom Soundtrack</div>
-        <h1 id="musicTitle">GAME<br>MUSIC.</h1>
-        <div class="sr-panel">
+      <div class="dialog music-dialog">
+        <div class="eyebrow" id="musicEyebrow">Custom Playlist · Profile Sync</div>
+        <h1 id="musicTitle" style="font-size:clamp(32px,6vw,48px);margin:10px 0">YOUR<br>PLAYLIST.</h1>
+        <div class="sr-panel" style="margin:12px 0 16px">
           <div class="sr-row sr-col">
-            <input type="file" id="musicFileInput" accept="audio/*" class="hidden">
-            <div class="music-dropzone" id="musicDropzone" tabindex="0" role="button" aria-label="Choose or drop an audio file">
-              <div class="music-dropzone-title">DRAG &amp; DROP AUDIO FILE HERE</div>
-              <div class="music-dropzone-sub">or click to browse · MP3, WAV, OGG, M4A, FLAC</div>
+            <input type="file" id="musicFileInput" accept="audio/*" multiple class="hidden">
+            <div class="music-dropzone" id="musicDropzone" tabindex="0" role="button" aria-label="Choose or drop audio files to add to playlist">
+              <div class="music-dropzone-title">DRAG &amp; DROP TRACKS TO ADD</div>
+              <div class="music-dropzone-sub">or click to select multiple audio files · Auto-saves to your profile</div>
             </div>
             <div class="sr-error" id="musicError" aria-live="polite"></div>
           </div>
           <div class="sr-row sr-col">
-            <div>
-              <span class="sr-label">Loaded Track</span>
-              <span class="music-track-name" id="musicTrackName">NO TRACK LOADED</span>
+            <div class="music-header-bar">
+              <div style="min-width:0;flex:1">
+                <span class="sr-label" id="musicNowLabel">Now Playing (0 / 0)</span>
+                <div class="music-track-name" id="musicTrackName">NO TRACKS IN PLAYLIST</div>
+              </div>
+              <span class="music-sync-badge" id="musicSyncBadge">GUEST · LOCAL ONLY</span>
             </div>
             <div class="music-controls">
+              <button type="button" class="sr-opt" id="musicPrevBtn" disabled>⏮ PREV</button>
               <button type="button" class="sr-opt" id="musicPlayPause" disabled>PLAY</button>
-              <button type="button" class="sr-opt active" id="musicLoopBtn">LOOP: ON</button>
-              <button type="button" class="sr-opt" id="musicClearBtn" disabled>CLEAR</button>
+              <button type="button" class="sr-opt" id="musicNextBtn" disabled>NEXT ⏭</button>
+              <button type="button" class="sr-opt active" id="musicLoopBtn">LOOP: ALL</button>
+            </div>
+          </div>
+          <div class="sr-row sr-col">
+            <div class="music-header-bar">
+              <span class="sr-label" id="playlistCountLabel">Playlist Queue (0)</span>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="pl-btn" id="musicShuffleBtn" disabled>SHUFFLE: OFF</button>
+                <button type="button" class="pl-btn del" id="musicClearBtn" disabled>CLEAR ALL</button>
+              </div>
+            </div>
+            <div class="playlist-wrap" id="playlistBody">
+              <div class="playlist-empty">EMPTY PLAYLIST · ADD TRACKS ABOVE</div>
             </div>
           </div>
           <div class="sr-row sr-col">
@@ -316,7 +355,10 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
             </div>
           </div>
         </div>
-        <button id="closeMusic">DONE</button>
+        <div class="reset-actions">
+          <button id="closeMusic">DONE</button>
+          <button type="button" class="secondary hidden" id="musicLoginPromptBtn">LOG IN TO SYNC</button>
+        </div>
       </div>
     </div>
     <div class="overlay hidden" id="pause">
@@ -947,7 +989,7 @@ window.addEventListener('keydown',e=>{
    if(e.shiftKey||complete)restart();
    else restartCurrentLevel();
  }
- if(k==='m'&&!e.repeat&&customAudio&&customAudioUrl){
+ if(k==='m'&&!e.repeat&&customAudio&&playlist.length>0){
    customAudio.muted=!customAudio.muted;
    syncMusicUI();
    noticeTimer=1.6;
@@ -1048,13 +1090,19 @@ $('recordContinueBtn').onclick=()=>{
  $('recordMenu').classList.add('hidden');
  $('finish').classList.remove('hidden');
 };
+let loadedPlaylistUserId=null;
 supabase.auth.getSession().then(({data})=>{
  currentUser=data&&data.session?data.session.user:null;
  syncAuthUI();
+ handleAuthPlaylistSync(currentUser);
 });
 supabase.auth.onAuthStateChange((_event,session)=>{
- currentUser=session?session.user:null;
+ const nextUser=session?session.user:null;
+ const prevId=currentUser?currentUser.id:null;
+ const nextId=nextUser?nextUser.id:null;
+ currentUser=nextUser;
  syncAuthUI();
+ if(prevId!==nextId)handleAuthPlaylistSync(currentUser);
 });
 $('openSpeedrun').onclick=()=>{if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('leaderboardMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
 $('closeSpeedrun').onclick=()=>{$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;};
@@ -1082,29 +1130,125 @@ $('resetFull').onclick=restart;
 $('resetLevel').onclick=restartCurrentLevel;
 $('cancelReset').onclick=()=>{$('resetMenu').classList.add('hidden');paused=false};
 
-// Custom Music Player & Drag-and-Drop Audio Loader
+// Custom Playlist Player & Cloud Profile Sync (Supabase Storage + user_metadata / DB)
+const MUSIC_BUCKET='user-playlists';
 const customAudio=new Audio();
-customAudio.loop=true;
+customAudio.loop=false;
 customAudio.volume=0.6;
-let customAudioUrl=null,customTrackTitle='',pendingAutoplay=false,dragDepth=0;
+
+// Each item in `playlist`: { id, title, url, storagePath, isCloud, size }
+let playlist=[];
+let currentTrackIdx=-1;
+let loopMode='all'; // 'all' | 'one' | 'off'
+let shuffleEnabled=false;
+let pendingAutoplay=false;
+let dragDepth=0;
+let playlistSyncState='guest'; // 'guest' | 'syncing' | 'synced' | 'error'
+let playlistSyncMsg='';
+
+function getActiveTrack(){
+ return (currentTrackIdx>=0&&currentTrackIdx<playlist.length)?playlist[currentTrackIdx]:null;
+}
+
+function setSyncStatus(state,msg=''){
+ playlistSyncState=state;
+ playlistSyncMsg=msg;
+ syncMusicUI();
+}
 
 function syncMusicUI(){
- const hasTrack=!!customAudioUrl;
+ const total=playlist.length;
+ const active=getActiveTrack();
+ const hasTrack=!!active;
  const isPlaying=hasTrack&&!customAudio.paused;
- $('musicTrackName').textContent=hasTrack?customTrackTitle:'NO TRACK LOADED';
+
+ $('musicNowLabel').textContent=hasTrack?`Now Playing (${currentTrackIdx+1} / ${total})`:`Now Playing (0 / ${total})`;
+ $('musicTrackName').textContent=hasTrack?active.title:'NO TRACKS IN PLAYLIST';
+ $('playlistCountLabel').textContent=`Playlist Queue (${total})`;
+
+ $('musicPrevBtn').disabled=total<2;
+ $('musicNextBtn').disabled=total<2;
  $('musicPlayPause').disabled=!hasTrack;
- $('musicClearBtn').disabled=!hasTrack;
+ $('musicClearBtn').disabled=total===0;
+ $('musicShuffleBtn').disabled=total<2;
+
  $('musicPlayPause').textContent=isPlaying?'PAUSE':'PLAY';
- $('musicLoopBtn').textContent=customAudio.loop?'LOOP: ON':'LOOP: OFF';
- $('musicLoopBtn').classList.toggle('active',customAudio.loop);
- const headerLabel=!hasTrack?'MUSIC':customAudio.muted?'♪ MUTED':isPlaying?'♪ PLAYING':'♪ PAUSED';
+ $('musicLoopBtn').textContent=loopMode==='all'?'LOOP: ALL':loopMode==='one'?'LOOP: ONE':'LOOP: OFF';
+ $('musicLoopBtn').classList.toggle('active',loopMode!=='off');
+ $('musicShuffleBtn').textContent=shuffleEnabled?'SHUFFLE: ON':'SHUFFLE: OFF';
+ $('musicShuffleBtn').classList.toggle('active',shuffleEnabled);
+
+ const badge=$('musicSyncBadge');
+ badge.classList.remove('synced','syncing');
+ if(!currentUser){
+   badge.textContent='GUEST · LOCAL ONLY';
+   $('musicLoginPromptBtn').classList.remove('hidden');
+   $('musicEyebrow').textContent='Custom Playlist · Log In To Sync Across Devices';
+ }else{
+   $('musicLoginPromptBtn').classList.add('hidden');
+   $('musicEyebrow').textContent=`Custom Playlist · Synced to @${getDisplayUsername(currentUser)}`;
+   if(playlistSyncState==='syncing'){
+     badge.textContent=playlistSyncMsg||'SYNCING CLOUD...';
+     badge.classList.add('syncing');
+   }else if(playlistSyncState==='error'){
+     badge.textContent=playlistSyncMsg||'SYNC ERROR';
+   }else{
+     badge.textContent='CLOUD SYNCED ✓';
+     badge.classList.add('synced');
+   }
+ }
+
+ const headerLabel=total===0?'MUSIC':customAudio.muted?'♪ MUTED':isPlaying?`♪ ${currentTrackIdx+1}/${total}`:`♪ ${total} ${total===1?'TRACK':'TRACKS'}`;
  $('openMusic').textContent=headerLabel;
- $('openMusic').classList.toggle('signed-in',hasTrack);
- $('startMusic').textContent=hasTrack?'♪ MUSIC':'MUSIC';
+ $('openMusic').classList.toggle('signed-in',total>0);
+ $('startMusic').textContent=total>0?`♪ PLAYLIST (${total})`:'MUSIC';
+
+ renderPlaylistRows();
+}
+
+function renderPlaylistRows(){
+ const wrap=$('playlistBody');
+ if(!playlist.length){
+   wrap.innerHTML='<div class="playlist-empty">EMPTY PLAYLIST · DRAG &amp; DROP AUDIO FILES ABOVE</div>';
+   return;
+ }
+ wrap.innerHTML=playlist.map((t,idx)=>{
+   const isCurrent=idx===currentTrackIdx;
+   const badgeHtml=t.isCloud?'<span class="pl-tag cloud">CLOUD</span>':'<span class="pl-tag">LOCAL</span>';
+   return `<div class="pl-row${isCurrent?' active':''}" data-idx="${idx}">
+     <span class="pl-idx">${isCurrent&&!customAudio.paused?'▶':String(idx+1).padStart(2,'0')}</span>
+     <span class="pl-title" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
+     ${badgeHtml}
+     <div class="pl-actions">
+       <button type="button" class="pl-btn" data-act="up" data-idx="${idx}" title="Move up" ${idx===0?'disabled':''}>↑</button>
+       <button type="button" class="pl-btn" data-act="down" data-idx="${idx}" title="Move down" ${idx===playlist.length-1?'disabled':''}>↓</button>
+       <button type="button" class="pl-btn del" data-act="del" data-idx="${idx}" title="Remove track">✕</button>
+     </div>
+   </div>`;
+ }).join('');
+
+ wrap.querySelectorAll('.pl-row').forEach(row=>{
+   row.onclick=e=>{
+     if(e.target.closest('.pl-btn'))return;
+     const idx=Number(row.dataset.idx);
+     selectAndPlayTrack(idx,true);
+   };
+ });
+ wrap.querySelectorAll('.pl-btn').forEach(btn=>{
+   btn.onclick=e=>{
+     e.stopPropagation();
+     const idx=Number(btn.dataset.idx);
+     const act=btn.dataset.act;
+     if(act==='up')movePlaylistTrack(idx,-1);
+     else if(act==='down')movePlaylistTrack(idx,1);
+     else if(act==='del')removePlaylistTrack(idx);
+   };
+ });
 }
 
 function tryPlayCustomAudio(){
- if(!customAudioUrl)return;
+ const active=getActiveTrack();
+ if(!active||!active.url)return;
  customAudio.play().then(()=>{
    pendingAutoplay=false;
    syncMusicUI();
@@ -1114,35 +1258,279 @@ function tryPlayCustomAudio(){
  });
 }
 
-function loadAudioFile(file){
- if(!file)return;
- const isAudio=(file.type&&file.type.startsWith('audio/'))||/\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(file.name);
- if(!isAudio){
-   $('musicError').textContent='PLEASE CHOOSE AN AUDIO FILE (MP3, WAV, OGG, M4A, FLAC)';
+function selectAndPlayTrack(idx,autoplay=true){
+ if(idx<0||idx>=playlist.length){
+   currentTrackIdx=-1;
+   customAudio.pause();
+   customAudio.removeAttribute('src');
+   customAudio.load();
+   syncMusicUI();
    return;
  }
- $('musicError').textContent='';
- if(customAudioUrl)URL.revokeObjectURL(customAudioUrl);
- customAudioUrl=URL.createObjectURL(file);
- customTrackTitle=file.name;
- customAudio.src=customAudioUrl;
+ currentTrackIdx=idx;
+ const track=playlist[idx];
+ customAudio.src=track.url;
  customAudio.currentTime=0;
- tryPlayCustomAudio();
- syncMusicUI();
- noticeTimer=2.4;
- $('hint').textContent='♪ LOADED: '+file.name.toUpperCase();
+ if(autoplay)tryPlayCustomAudio();
+ else syncMusicUI();
 }
 
-function clearAudioTrack(){
+function playNextTrack(autoTriggered=false){
+ if(!playlist.length)return;
+ if(autoTriggered&&loopMode==='one'){
+   customAudio.currentTime=0;
+   tryPlayCustomAudio();
+   return;
+ }
+ if(shuffleEnabled&&playlist.length>1){
+   let nextIdx=currentTrackIdx;
+   while(nextIdx===currentTrackIdx)nextIdx=Math.floor(Math.random()*playlist.length);
+   selectAndPlayTrack(nextIdx,true);
+   return;
+ }
+ const nextIdx=currentTrackIdx+1;
+ if(nextIdx<playlist.length){
+   selectAndPlayTrack(nextIdx,true);
+ }else if(loopMode==='all'){
+   selectAndPlayTrack(0,true);
+ }else{
+   customAudio.pause();
+   customAudio.currentTime=0;
+   syncMusicUI();
+ }
+}
+
+function playPrevTrack(){
+ if(!playlist.length)return;
+ if(customAudio.currentTime>3){
+   customAudio.currentTime=0;
+   tryPlayCustomAudio();
+   return;
+ }
+ const prevIdx=currentTrackIdx>0?currentTrackIdx-1:playlist.length-1;
+ selectAndPlayTrack(prevIdx,true);
+}
+
+async function persistPlaylistMetadata(){
+ if(!currentUser)return;
+ setSyncStatus('syncing','SAVING ORDER...');
+ const serialized=playlist
+   .filter(t=>t.isCloud&&t.storagePath)
+   .map(t=>({
+     id:t.id,
+     title:t.title,
+     storagePath:t.storagePath,
+     size:t.size||0
+   }));
+ const {error}=await supabase.auth.updateUser({
+   data:{custom_playlist:serialized}
+ });
+ if(error){
+   setSyncStatus('error','SAVE FAILED');
+   $('musicError').textContent='CLOUD SAVE ERROR: '+error.message.toUpperCase();
+ }else{
+   setSyncStatus('synced');
+ }
+}
+
+async function uploadTrackToProfile(file,trackObj){
+ if(!currentUser)return;
+ setSyncStatus('syncing','UPLOADING...');
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ const storagePath=`${currentUser.id}/${trackObj.id}_${safeName}`;
+ const {error:upErr}=await supabase.storage
+   .from(MUSIC_BUCKET)
+   .upload(storagePath,file,{
+     cacheControl:'3600',
+     upsert:true,
+     contentType:file.type||'audio/mpeg'
+   });
+ if(upErr){
+   setSyncStatus('error','UPLOAD FAILED');
+   $('musicError').textContent='CLOUD UPLOAD FAILED: '+upErr.message.toUpperCase();
+   return;
+ }
+ const {data:pubData}=supabase.storage.from(MUSIC_BUCKET).getPublicUrl(storagePath);
+ if(pubData&&pubData.publicUrl){
+   // Keep local blob URL playing smoothly right now, while saving cloud storagePath for cross-device playback
+   trackObj.storagePath=storagePath;
+   trackObj.isCloud=true;
+ }
+ await persistPlaylistMetadata();
+ syncMusicUI();
+}
+
+async function addAudioFiles(fileList){
+ const files=Array.from(fileList||[]);
+ if(!files.length)return;
+ $('musicError').textContent='';
+ let addedCount=0;
+ const wasEmpty=playlist.length===0;
+
+ for(const file of files){
+   const isAudio=(file.type&&file.type.startsWith('audio/'))||/\.(mp3|wav|ogg|m4a|aac|flac|opus|webm)$/i.test(file.name);
+   if(!isAudio){
+     $('musicError').textContent=`SKIPPED "${file.name.toUpperCase()}" · UNSUPPORTED FORMAT`;
+     continue;
+   }
+   const id=`${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+   const blobUrl=URL.createObjectURL(file);
+   const trackObj={
+     id,
+     title:file.name,
+     url:blobUrl,
+     blobUrl,
+     storagePath:null,
+     isCloud:false,
+     size:file.size
+   };
+   playlist.push(trackObj);
+   addedCount++;
+   if(currentUser){
+     uploadTrackToProfile(file,trackObj);
+   }
+ }
+
+ if(addedCount>0){
+   if(wasEmpty){
+     selectAndPlayTrack(0,true);
+   }else{
+     syncMusicUI();
+   }
+   noticeTimer=2.4;
+   $('hint').textContent=addedCount===1
+     ?`♪ ADDED TO PLAYLIST: ${playlist[playlist.length-1].title.toUpperCase()}`
+     :`♪ ADDED ${addedCount} TRACKS TO PLAYLIST`;
+ }
+}
+
+async function movePlaylistTrack(idx,delta){
+ const target=idx+delta;
+ if(target<0||target>=playlist.length)return;
+ const activeTrack=getActiveTrack();
+ const [moved]=playlist.splice(idx,1);
+ playlist.splice(target,0,moved);
+ if(activeTrack)currentTrackIdx=playlist.indexOf(activeTrack);
+ syncMusicUI();
+ if(currentUser)await persistPlaylistMetadata();
+}
+
+async function removePlaylistTrack(idx){
+ if(idx<0||idx>=playlist.length)return;
+ const removed=playlist[idx];
+ const wasActive=idx===currentTrackIdx;
+ if(removed.blobUrl)URL.revokeObjectURL(removed.blobUrl);
+ playlist.splice(idx,1);
+
+ if(!playlist.length){
+   currentTrackIdx=-1;
+   customAudio.pause();
+   customAudio.removeAttribute('src');
+   customAudio.load();
+   pendingAutoplay=false;
+ }else if(wasActive){
+   const nextIdx=Math.min(idx,playlist.length-1);
+   selectAndPlayTrack(nextIdx,!customAudio.paused);
+ }else if(idx<currentTrackIdx){
+   currentTrackIdx--;
+ }
+ syncMusicUI();
+
+ if(currentUser){
+   if(removed.storagePath){
+     supabase.storage.from(MUSIC_BUCKET).remove([removed.storagePath]).catch(()=>{});
+   }
+   await persistPlaylistMetadata();
+ }
+}
+
+async function clearPlaylist(){
+ const cloudPaths=playlist.map(t=>t.storagePath).filter(Boolean);
+ for(const t of playlist){
+   if(t.blobUrl)URL.revokeObjectURL(t.blobUrl);
+ }
+ playlist=[];
+ currentTrackIdx=-1;
  customAudio.pause();
- if(customAudioUrl){URL.revokeObjectURL(customAudioUrl);customAudioUrl=null;}
  customAudio.removeAttribute('src');
  customAudio.load();
- customTrackTitle='';
  pendingAutoplay=false;
  $('musicFileInput').value='';
  $('musicError').textContent='';
  syncMusicUI();
+
+ if(currentUser){
+   if(cloudPaths.length){
+     supabase.storage.from(MUSIC_BUCKET).remove(cloudPaths).catch(()=>{});
+   }
+   await persistPlaylistMetadata();
+ }
+}
+
+async function handleAuthPlaylistSync(user){
+ if(!user){
+   loadedPlaylistUserId=null;
+   // Keep local tracks if any, just mark them local
+   playlist.forEach(t=>{t.isCloud=false;});
+   setSyncStatus('guest');
+   return;
+ }
+ if(loadedPlaylistUserId===user.id)return;
+ loadedPlaylistUserId=user.id;
+ setSyncStatus('syncing','LOADING PLAYLIST...');
+
+ // 1. If the user added local guest tracks right before logging in, upload them to their profile first!
+ const pendingLocalTracks=playlist.filter(t=>!t.isCloud&&t.blobUrl);
+ for(const t of pendingLocalTracks){
+   try{
+     const resp=await fetch(t.blobUrl);
+     const blob=await resp.blob();
+     const file=new File([blob],t.title,{type:blob.type||'audio/mpeg'});
+     await uploadTrackToProfile(file,t);
+   }catch(_e){}
+ }
+
+ // 2. Fetch latest user metadata containing saved `custom_playlist`
+ const {data:userData,error}=await supabase.auth.getUser();
+ if(error){
+   setSyncStatus('error','LOAD FAILED');
+   return;
+ }
+ const savedList=(userData&&userData.user&&userData.user.user_metadata&&Array.isArray(userData.user.user_metadata.custom_playlist))
+   ?userData.user.user_metadata.custom_playlist
+   :[];
+
+ const existingPaths=new Set(playlist.map(t=>t.storagePath).filter(Boolean));
+ const cloudItems=[];
+ for(const item of savedList){
+   if(!item||!item.storagePath||existingPaths.has(item.storagePath))continue;
+   const {data:signedData}=await supabase.storage
+     .from(MUSIC_BUCKET)
+     .createSignedUrl(item.storagePath,60*60*6);
+   const {data:pubData}=supabase.storage.from(MUSIC_BUCKET).getPublicUrl(item.storagePath);
+   const streamUrl=(signedData&&signedData.signedUrl)?signedData.signedUrl:(pubData?pubData.publicUrl:'');
+   if(streamUrl){
+     cloudItems.push({
+       id:item.id||`${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
+       title:item.title||'Track',
+       url:streamUrl,
+       blobUrl:null,
+       storagePath:item.storagePath,
+       isCloud:true,
+       size:item.size||0
+     });
+   }
+ }
+
+ if(cloudItems.length){
+   const wasEmpty=playlist.length===0;
+   playlist.push(...cloudItems);
+   if(wasEmpty){
+     currentTrackIdx=0;
+     customAudio.src=playlist[0].url;
+   }
+ }
+ setSyncStatus('synced');
 }
 
 function openMusicModal(){
@@ -1160,16 +1548,29 @@ function openMusicModal(){
 $('openMusic').onclick=openMusicModal;
 $('startMusic').onclick=openMusicModal;
 $('closeMusic').onclick=()=>{$('musicMenu').classList.add('hidden');if(started&&!complete)paused=false;};
+$('musicLoginPromptBtn').onclick=()=>{
+ $('musicMenu').classList.add('hidden');
+ openAuthModal();
+};
 $('musicDropzone').onclick=()=>$('musicFileInput').click();
 $('musicDropzone').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('musicFileInput').click();}};
-$('musicFileInput').onchange=e=>{if(e.target.files&&e.target.files[0])loadAudioFile(e.target.files[0]);};
+$('musicFileInput').onchange=e=>{if(e.target.files&&e.target.files.length){addAudioFiles(e.target.files);e.target.value='';}};
 $('musicPlayPause').onclick=()=>{
- if(!customAudioUrl)return;
+ if(!getActiveTrack())return;
  if(customAudio.paused)tryPlayCustomAudio();
  else{customAudio.pause();syncMusicUI();}
 };
-$('musicLoopBtn').onclick=()=>{customAudio.loop=!customAudio.loop;syncMusicUI();};
-$('musicClearBtn').onclick=clearAudioTrack;
+$('musicPrevBtn').onclick=playPrevTrack;
+$('musicNextBtn').onclick=()=>playNextTrack(false);
+$('musicLoopBtn').onclick=()=>{
+ loopMode=loopMode==='all'?'one':loopMode==='one'?'off':'all';
+ syncMusicUI();
+};
+$('musicShuffleBtn').onclick=()=>{
+ shuffleEnabled=!shuffleEnabled;
+ syncMusicUI();
+};
+$('musicClearBtn').onclick=clearPlaylist;
 $('musicVolume').oninput=e=>{
  const val=Number(e.target.value);
  customAudio.volume=val/100;
@@ -1179,14 +1580,14 @@ $('musicVolume').oninput=e=>{
 };
 customAudio.addEventListener('play',syncMusicUI);
 customAudio.addEventListener('pause',syncMusicUI);
-customAudio.addEventListener('ended',syncMusicUI);
+customAudio.addEventListener('ended',()=>playNextTrack(true));
 
 // Resume deferred audio on first user interaction if browser blocked immediate autoplay
 ['pointerdown','keydown'].forEach(evt=>{
- window.addEventListener(evt,()=>{if(pendingAutoplay&&customAudioUrl)tryPlayCustomAudio();},{passive:true});
+ window.addEventListener(evt,()=>{if(pendingAutoplay&&getActiveTrack())tryPlayCustomAudio();},{passive:true});
 });
 
-// Dropzone & Global Window Drag-and-Drop
+// Dropzone & Global Window Drag-and-Drop (supports multiple audio files)
 const dz=$('musicDropzone');
 ['dragenter','dragover'].forEach(evt=>{
  dz.addEventListener(evt,e=>{e.preventDefault();e.stopPropagation();dz.classList.add('dragover');});
@@ -1195,8 +1596,7 @@ const dz=$('musicDropzone');
  dz.addEventListener(evt,e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('dragover');});
 });
 dz.addEventListener('drop',e=>{
- const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
- if(file)loadAudioFile(file);
+ if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length)addAudioFiles(e.dataTransfer.files);
 });
 
 window.addEventListener('dragenter',e=>{
@@ -1220,7 +1620,7 @@ window.addEventListener('drop',e=>{
    e.preventDefault();
    dragDepth=0;
    $('dropOverlay').classList.add('hidden');
-   loadAudioFile(e.dataTransfer.files[0]);
+   addAudioFiles(e.dataTransfer.files);
  }
 });
 syncMusicUI();
