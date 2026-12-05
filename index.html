@@ -19,10 +19,15 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk'
 .stat b{display:block;color:var(--text);font:500 18px 'Space Grotesk',sans-serif;margin-top:3px}
 .frame{position:relative;border:1px solid var(--line);background:#15191b;overflow:hidden;box-shadow:0 24px 80px #0007}
 canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#101416d9;backdrop-filter:blur(4px);padding:20px}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;background:#101416d9;backdrop-filter:blur(4px);padding:22px 20px}
+.overlay::-webkit-scrollbar,.playlist-wrap::-webkit-scrollbar,.lb-table-wrap::-webkit-scrollbar,.profile-table-wrap::-webkit-scrollbar{width:7px;height:7px}
+.overlay::-webkit-scrollbar-track,.playlist-wrap::-webkit-scrollbar-track,.lb-table-wrap::-webkit-scrollbar-track,.profile-table-wrap::-webkit-scrollbar-track{background:#121618}
+.overlay::-webkit-scrollbar-thumb,.playlist-wrap::-webkit-scrollbar-thumb,.lb-table-wrap::-webkit-scrollbar-thumb,.profile-table-wrap::-webkit-scrollbar-thumb{background:#343e43;border:1px solid #121618}
+.overlay::-webkit-scrollbar-thumb:hover,.playlist-wrap::-webkit-scrollbar-thumb:hover,.lb-table-wrap::-webkit-scrollbar-thumb:hover,.profile-table-wrap::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+.overlay,.playlist-wrap,.lb-table-wrap,.profile-table-wrap{scrollbar-width:thin;scrollbar-color:#343e43 #121618}
 .hidden{display:none !important}
 .overlay.hidden{display:none}
-.dialog{width:min(440px,100%);text-align:center}
+.dialog{width:min(440px,100%);text-align:center;margin:auto 0;flex-shrink:0}
 .eyebrow{font:11px 'DM Mono',monospace;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
 h1{font-size:clamp(36px,7vw,58px);letter-spacing:-3px;line-height:.95;margin:14px 0}
 .dialog p{color:#aeb8b7;line-height:1.65;font-size:14px;margin:18px auto 24px;max-width:340px}
@@ -553,6 +558,7 @@ function setAuthMode(mode){
  $('authStatus').textContent='';
 }
 function openAuthModal(onSuccess=null){
+ $('authMenu').scrollTop=0;
  if(started&&!complete)paused=true;
  postAuthAction=onSuccess;
  $('pause').classList.add('hidden');
@@ -695,6 +701,7 @@ async function renderLeaderboard(key){
  $('lbBody').innerHTML=`<table class="lb-table"><thead><tr><th>#</th><th>PLAYER</th><th class="lb-num">TIME</th><th class="lb-num">ATTEMPTS</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function openLeaderboardModal(key,fromFinish=false){
+ $('leaderboardMenu').scrollTop=0;
  if(started&&!complete)paused=true;
  returnToFinishAfterLb=fromFinish;
  $('pause').classList.add('hidden');
@@ -1014,7 +1021,7 @@ window.addEventListener('keyup',e=>{
  }
 });
 $('play').onclick=restart;$('again').onclick=restart;$('resume').onclick=()=>{paused=false;$('pause').classList.add('hidden')};
-$('startSpeedrun').onclick=()=>{$('speedrunMenu').classList.remove('hidden');};
+$('startSpeedrun').onclick=()=>{$('speedrunMenu').scrollTop=0;$('speedrunMenu').classList.remove('hidden');};
 $('startLeaderboard').onclick=()=>openLeaderboardModal();
 $('openLeaderboard').onclick=()=>openLeaderboardModal();
 $('finishLeaderboard').onclick=()=>openLeaderboardModal(undefined,true);
@@ -1104,7 +1111,7 @@ supabase.auth.onAuthStateChange((_event,session)=>{
  syncAuthUI();
  if(prevId!==nextId)handleAuthPlaylistSync(currentUser);
 });
-$('openSpeedrun').onclick=()=>{if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('leaderboardMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
+$('openSpeedrun').onclick=()=>{$('speedrunMenu').scrollTop=0;if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('leaderboardMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
 $('closeSpeedrun').onclick=()=>{$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;};
 function setGameMode(m){
  gameMode=m;
@@ -1534,6 +1541,7 @@ async function handleAuthPlaylistSync(user){
 }
 
 function openMusicModal(){
+ $('musicMenu').scrollTop=0;
  if(started&&!complete)paused=true;
  $('pause').classList.add('hidden');
  $('resetMenu').classList.add('hidden');
