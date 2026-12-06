@@ -130,6 +130,23 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
 .music-slider{flex:1;accent-color:var(--accent);cursor:pointer;height:4px;background:#283034}
 .music-val{font:11px 'DM Mono',monospace;color:var(--accent);min-width:36px;text-align:right}
 
+
+.split-delta{font:11px 'DM Mono',monospace;margin-left:6px;padding:1px 5px;border-radius:2px;vertical-align:middle}
+.split-delta.ahead{color:#171b13;background:var(--accent);font-weight:700}
+.split-delta.behind{color:#171b13;background:var(--danger);font-weight:700}
+.practice-pill{background:#242117;color:#ffd862;border:1px solid #6b5d28;padding:9px 11px;font:11px 'DM Mono',monospace;letter-spacing:1px}
+.practice-pill.active{background:#ffd862;color:#171b13;border-color:#ffd862;font-weight:700}
+.skin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.skin-card{background:#111315;border:1px solid #30373b;padding:8px 6px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:border-color .15s,background .15s}
+.skin-card:hover:not(.locked){border-color:#66767d;background:#1b2023}
+.skin-card.active{border-color:var(--accent);background:#202719}
+.skin-card.locked{opacity:.48;cursor:not-allowed}
+.skin-swatch{width:22px;height:22px;border:1.5px solid #0006;position:relative}
+.skin-name{font:700 10px 'DM Mono',monospace;color:var(--text);letter-spacing:.4px}
+.skin-req{font:9px 'DM Mono',monospace;color:var(--muted);line-height:1.25}
+.skin-card.active .skin-name{color:var(--accent)}
+.sr-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+
 </style>
 </head>
 <body>
@@ -146,11 +163,12 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
     <div class="header-right">
       <div class="stats">
         <div class="stat">Attempts<b id="deaths">0</b></div>
-        <div class="stat">Time<b id="time">00:00.0</b></div>
+        <div class="stat">Time<b><span id="time">00:00.0</span><span id="splitDelta" class="split-delta hidden"></span></b></div>
         <div class="stat">Stage<b id="stage">01 / 15</b></div>
       </div>
       <div class="header-actions">
         <button class="reset-trigger" id="openAuth" aria-haspopup="dialog" aria-controls="authMenu">LOG IN</button>
+        <button class="reset-trigger" id="openSkins" aria-haspopup="dialog" aria-controls="skinMenu">STYLE</button>
         <button class="reset-trigger" id="openMusic" aria-haspopup="dialog" aria-controls="musicMenu">MUSIC</button>
         <button class="reset-trigger" id="openLeaderboard" aria-haspopup="dialog" aria-controls="leaderboardMenu">TOP 10</button>
         <button class="reset-trigger" id="openSpeedrun" aria-haspopup="dialog" aria-controls="speedrunMenu">SPEEDRUN</button>
@@ -168,6 +186,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         <div class="reset-actions">
           <button id="play">START RUN&nbsp; ↗</button>
           <button class="secondary" id="startAuth">LOG IN</button>
+          <button class="secondary" id="startSkins">STYLE</button>
           <button class="secondary" id="startMusic">MUSIC</button>
           <button class="secondary" id="startSpeedrun">RUN OPTIONS</button>
           <button class="secondary" id="startLeaderboard">TOP 10</button>
@@ -308,6 +327,22 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
             </div>
             <div class="sr-error" id="rangeError" aria-live="polite"></div>
           </div>
+          <div class="sr-row sr-col">
+            <div class="sr-toggle-row">
+              <div>
+                <span class="sr-label">Practice Checkpoints</span>
+                <span class="sr-desc">Press C to drop checkpoints · X to remove (unranked)</span>
+              </div>
+              <button type="button" class="sr-opt" id="togglePracticeBtn">PRACTICE: OFF</button>
+            </div>
+            <div class="sr-toggle-row">
+              <div>
+                <span class="sr-label">Personal Best Ghost</span>
+                <span class="sr-desc">Race your fastest recorded stage replay</span>
+              </div>
+              <button type="button" class="sr-opt active" id="toggleGhostBtn">GHOST: ON</button>
+            </div>
+          </div>
         </div>
         <button id="closeSpeedrun">DONE</button>
       </div>
@@ -366,6 +401,31 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
         </div>
       </div>
     </div>
+    <div class="overlay hidden" id="skinMenu" role="dialog" aria-modal="true" aria-labelledby="skinTitle">
+      <div class="dialog music-dialog">
+        <div class="eyebrow" id="skinEyebrow">Square Customization · Profile Saved</div>
+        <h1 id="skinTitle" style="font-size:clamp(32px,6vw,48px);margin:10px 0">RUNNER<br>STYLE.</h1>
+        <div class="sr-panel" style="margin:12px 0 16px">
+          <div class="sr-row sr-col">
+            <div class="music-header-bar">
+              <span class="sr-label">Chassis Color &amp; Visor</span>
+              <span class="sr-pill" id="skinUnlockCount">1 / 6 UNLOCKED</span>
+            </div>
+            <div class="skin-grid" id="skinGrid"></div>
+          </div>
+          <div class="sr-row sr-col">
+            <div class="music-header-bar">
+              <span class="sr-label">Motion Trail</span>
+              <span class="sr-desc" id="trailActiveDesc" style="margin:0">Active: Classic Echo</span>
+            </div>
+            <div class="skin-grid" id="trailGrid"></div>
+          </div>
+        </div>
+        <div class="reset-actions">
+          <button id="closeSkins">DONE</button>
+        </div>
+      </div>
+    </div>
     <div class="overlay hidden" id="pause">
       <div class="dialog">
         <div class="eyebrow">Taking a breather?</div><h1>PAUSED.</h1>
@@ -377,7 +437,7 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
   <footer class="bottom">
     <div class="keys"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> move <kbd>SPACE</kbd> jump</div>
     <div><span class="message" id="hint">Find the exit. Try not to become a statistic.</span></div>
-    <div><kbd>R</kbd> stage <kbd>⇧R</kbd> full <kbd>M</kbd> mute <kbd>P</kbd> pause</div>
+    <div><kbd>C</kbd> checkpoint <kbd>R</kbd> stage <kbd>⇧R</kbd> full <kbd>M</kbd> mute <kbd>P</kbd> pause</div>
   </footer>
 </main>
 <script type="module">
@@ -409,6 +469,184 @@ const levels=[
  {name:'ASCENSION',spawn:[45,440],platforms:[[0,490,180,50],[0,0,960,36],[205,415,80,18],[415,36,135,26],[650,235,110,18],[875,145,85,18]],movingPlatforms:[{x:515,y:390,w:90,h:18,dx:0,dy:-135,speed:2.0,phase:0.4},{x:775,y:190,w:75,h:18,dx:55,dy:0,speed:2.3,phase:1.1}],spikes:[[180,474,780,16],[690,219,28,16]],ceilingSpikes:[[345,36,38,16]],movingSpikes:[{x:420,y:62,w:28,h:16,dx:95,dy:0,speed:2.4,phase:0,ceiling:true}],gravityPads:[{x:255,y:345,w:36,h:70,targetDir:-1},{x:515,y:62,w:36,h:75,targetDir:1}],goal:[902,89,38,56]}
 ];
 let currentUser=null,authMode='login',postAuthAction=null,gameMode='standard';
+// Juice, Skins, Practice Mode, Ghost Replay & Split Deltas
+let practiceMode=false,checkpoint=null,ghostEnabled=true;
+let particles=[],playerTrail=[],shakeTime=0,shakeMag=0,flashAlpha=0,flashColor='#ffffff';
+let stageClock=0,currentStageFrames=[],activeGhostFrames=[],ghostSampleAccum=0;
+let splitDeltaTimer=0,splitDeltaText='',splitDeltaAhead=true;
+let audioCtx=null,audioAnalyser=null,audioDataArray=null,beatEnergy=0,beatPulse=0;
+
+const SKINS=[
+ {id:'volt',name:'VOLT LIME',body:'#d6ff62',crown:'#efffc3',eye:'#202629',req:'Default Chassis',unlocked:()=>true},
+ {id:'cyan',name:'ION CYAN',body:'#62f5ff',crown:'#d4fcff',eye:'#132429',req:'Clear 100+ Total Jumps',unlocked:p=>p.totalJumps>=100},
+ {id:'ember',name:'SOLAR FLARE',body:'#ff8b4d',crown:'#ffd4b8',eye:'#26140d',req:'Clear Sprint (01–03)',unlocked:p=>p.clearedCats.includes('1-3')},
+ {id:'violet',name:'VOID PULSE',body:'#c77dff',crown:'#edd4ff',eye:'#1e1229',req:'Clear Classic (01–05)',unlocked:p=>p.clearedCats.includes('1-5')},
+ {id:'gold',name:'CROWN GOLD',body:'#ffd84d',crown:'#fff3b8',eye:'#261f0a',req:'0-Death Section Clear',unlocked:p=>p.zeroDeathClear},
+ {id:'phantom',name:'OBSIDIAN',body:'#f4f7f5',crown:'#d6ff62',eye:'#ff6b62',req:'Clear All 15 (01–15)',unlocked:p=>p.clearedCats.includes('1-15')}
+];
+const TRAILS=[
+ {id:'echo',name:'CLASSIC ECHO',req:'Default Trail',unlocked:()=>true},
+ {id:'spark',name:'EMBER SPARKS',req:'50+ Total Attempts',unlocked:p=>p.totalDeaths>=50},
+ {id:'ribbon',name:'NEON RIBBON',req:'Clear Gravity (11–15)',unlocked:p=>p.clearedCats.includes('11-15')},
+ {id:'prism',name:'PRISM MATRIX',req:'Clear Low-G or Mirror',unlocked:p=>p.altModeClear}
+];
+
+function loadProfileProgress(){
+ try{
+   const raw=localStorage.getItem('oma_profile_v1');
+   if(raw){
+     const d=JSON.parse(raw);
+     return {
+       selectedSkin:d.selectedSkin||'volt',
+       selectedTrail:d.selectedTrail||'echo',
+       clearedCats:Array.isArray(d.clearedCats)?d.clearedCats:[],
+       zeroDeathClear:!!d.zeroDeathClear,
+       altModeClear:!!d.altModeClear,
+       totalJumps:Number(d.totalJumps)||0,
+       totalDeaths:Number(d.totalDeaths)||0,
+       bestSplits:d.bestSplits&&typeof d.bestSplits==='object'?d.bestSplits:{},
+       bestGhosts:d.bestGhosts&&typeof d.bestGhosts==='object'?d.bestGhosts:{}
+     };
+   }
+ }catch(_e){}
+ return {selectedSkin:'volt',selectedTrail:'echo',clearedCats:[],zeroDeathClear:false,altModeClear:false,totalJumps:0,totalDeaths:0,bestSplits:{},bestGhosts:{}};
+}
+let profileProgress=loadProfileProgress();
+
+function saveProfileProgress(syncCloud=false){
+ try{
+   // Cap stored ghost replays to keep storage compact
+   const keys=Object.keys(profileProgress.bestGhosts);
+   if(keys.length>15){
+     for(const k of keys.slice(0,keys.length-15))delete profileProgress.bestGhosts[k];
+   }
+   localStorage.setItem('oma_profile_v1',JSON.stringify(profileProgress));
+ }catch(_e){}
+ if(syncCloud&&currentUser){
+   supabase.auth.updateUser({
+     data:{
+       oma_style:{
+         selectedSkin:profileProgress.selectedSkin,
+         selectedTrail:profileProgress.selectedTrail,
+         clearedCats:profileProgress.clearedCats,
+         zeroDeathClear:profileProgress.zeroDeathClear,
+         altModeClear:profileProgress.altModeClear,
+         totalJumps:profileProgress.totalJumps,
+         totalDeaths:profileProgress.totalDeaths,
+         bestSplits:profileProgress.bestSplits
+       }
+     }
+   }).catch(()=>{});
+ }
+}
+
+function mergeCloudStyle(user){
+ if(!user||!user.user_metadata||!user.user_metadata.oma_style)return;
+ const c=user.user_metadata.oma_style;
+ if(c.selectedSkin)profileProgress.selectedSkin=c.selectedSkin;
+ if(c.selectedTrail)profileProgress.selectedTrail=c.selectedTrail;
+ if(Array.isArray(c.clearedCats)){
+   profileProgress.clearedCats=Array.from(new Set([...profileProgress.clearedCats,...c.clearedCats]));
+ }
+ if(c.zeroDeathClear)profileProgress.zeroDeathClear=true;
+ if(c.altModeClear)profileProgress.altModeClear=true;
+ profileProgress.totalJumps=Math.max(profileProgress.totalJumps,Number(c.totalJumps)||0);
+ profileProgress.totalDeaths=Math.max(profileProgress.totalDeaths,Number(c.totalDeaths)||0);
+ if(c.bestSplits&&typeof c.bestSplits==='object'){
+   for(const [k,v] of Object.entries(c.bestSplits)){
+     if(!profileProgress.bestSplits[k]||v<profileProgress.bestSplits[k])profileProgress.bestSplits[k]=v;
+   }
+ }
+ saveProfileProgress(false);
+ renderStyleModal();
+}
+
+function getActiveSkin(){
+ return SKINS.find(s=>s.id===profileProgress.selectedSkin&&s.unlocked(profileProgress))||SKINS[0];
+}
+function getActiveTrail(){
+ return TRAILS.find(t=>t.id===profileProgress.selectedTrail&&t.unlocked(profileProgress))||TRAILS[0];
+}
+
+function renderStyleModal(){
+ const unlockedSkins=SKINS.filter(s=>s.unlocked(profileProgress));
+ $('skinUnlockCount').textContent=`${unlockedSkins.length} / ${SKINS.length} UNLOCKED`;
+ $('skinEyebrow').textContent=currentUser?`Square Customization · Synced to @${getDisplayUsername(currentUser)}`:'Square Customization · Log In To Sync';
+ $('skinGrid').innerHTML=SKINS.map(s=>{
+   const isUnlocked=s.unlocked(profileProgress);
+   const isActive=profileProgress.selectedSkin===s.id&&isUnlocked;
+   return `<div class="skin-card${isActive?' active':''}${!isUnlocked?' locked':''}" data-skin="${s.id}">
+     <div class="skin-swatch" style="background:${s.body};border-top:3px solid ${s.crown}">
+       <span style="position:absolute;right:4px;top:5px;width:4px;height:4px;background:${s.eye}"></span>
+     </div>
+     <div class="skin-name">${isUnlocked?s.name:'LOCKED'}</div>
+     <div class="skin-req">${s.req}</div>
+   </div>`;
+ }).join('');
+ $('skinGrid').querySelectorAll('.skin-card:not(.locked)').forEach(el=>{
+   el.onclick=()=>{
+     profileProgress.selectedSkin=el.dataset.skin;
+     saveProfileProgress(true);
+     renderStyleModal();
+   };
+ });
+
+ const activeTrail=getActiveTrail();
+ $('trailActiveDesc').textContent=`Active: ${activeTrail.name}`;
+ $('trailGrid').innerHTML=TRAILS.map(t=>{
+   const isUnlocked=t.unlocked(profileProgress);
+   const isActive=profileProgress.selectedTrail===t.id&&isUnlocked;
+   const swatchBg=t.id==='prism'?'linear-gradient(135deg,#62f5ff,#d6ff62,#ff6b62)':t.id==='ribbon'?'linear-gradient(90deg,transparent,#62f5ff)':t.id==='spark'?'radial-gradient(circle,#ff8b4d 30%,transparent 70%)':'linear-gradient(90deg,transparent,#d6ff62)';
+   return `<div class="skin-card${isActive?' active':''}${!isUnlocked?' locked':''}" data-trail="${t.id}">
+     <div class="skin-swatch" style="background:${swatchBg}"></div>
+     <div class="skin-name">${isUnlocked?t.name:'LOCKED'}</div>
+     <div class="skin-req">${t.req}</div>
+   </div>`;
+ }).join('');
+ $('trailGrid').querySelectorAll('.skin-card:not(.locked)').forEach(el=>{
+   el.onclick=()=>{
+     profileProgress.selectedTrail=el.dataset.trail;
+     saveProfileProgress(true);
+     renderStyleModal();
+   };
+ });
+}
+
+function spawnBurst(x,y,color,count=18,speed=280){
+ for(let i=0;i<count;i++){
+   const ang=Math.random()*Math.PI*2;
+   const spd=(0.25+Math.random()*0.85)*speed;
+   particles.push({
+     x,y,
+     vx:Math.cos(ang)*spd,
+     vy:Math.sin(ang)*spd-60,
+     size:3+Math.random()*4,
+     life:0.28+Math.random()*0.26,
+     maxLife:0.54,
+     color,
+     rot:Math.random()*Math.PI*2,
+     vrot:(Math.random()-0.5)*14
+   });
+ }
+}
+
+function triggerShake(mag=7,dur=0.18){
+ shakeMag=Math.max(shakeMag,mag);
+ shakeTime=Math.max(shakeTime,dur);
+}
+
+function showSplitDelta(diffSec){
+ splitDeltaAhead=diffSec<=0;
+ const abs=Math.abs(diffSec);
+ const sign=diffSec<=0?'-':'+';
+ splitDeltaText=`${sign}${abs.toFixed(1)}s`;
+ splitDeltaTimer=3.2;
+ const el=$('splitDelta');
+ el.textContent=splitDeltaText;
+ el.className='split-delta '+(splitDeltaAhead?'ahead':'behind');
+ el.classList.remove('hidden');
+}
+
 let level=0,runStart=0,runEnd=levels.length-1,player,keys={},deaths=0,started=false,paused=false,complete=false,timerStarted=false,elapsed=0,last=0,noticeTimer=0,levelClock=0,activeMovers=[],activeHazards=[],pendingRecord=null,viewingBoardKey='1-15',lastSavedId=null,returnToFinishAfterLb=false,ballSpin=0;
 // Geometry Dash Robot jump physics:
 // - Tapping jump produces a crisp, low micro-hop.
@@ -463,10 +701,70 @@ function syncDynamicEntities(dt=0){
    return {x:s.x+s.dx*t,y:s.y+s.dy*t,w:s.w,h:s.h,base:s};
  });
 }
-function loadLevel(i){level=i;levelClock=0;ballSpin=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const l=levels[level];const startDir=l.spawnGravDir||1;player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0,carrier:null,gravDir:startDir};$('stage').textContent=String(level+1).padStart(2,'0')+' / '+String(runEnd+1).padStart(2,'0');$('hint').textContent=l.name;}
-function resetPlayer(){levelClock=0;ballSpin=0;activeMovers=[];activeHazards=[];syncDynamicEntities(0);const l=levels[level];const spawn=l.spawn;player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;player.carrier=null;player.gravDir=l.spawnGravDir||1;}
+function getStageGhostKey(lvlIdx=level){
+ return `${lvlIdx}:${gameMode}`;
+}
+function loadLevel(i){
+ level=i;levelClock=0;stageClock=0;ballSpin=0;checkpoint=null;
+ playerTrail=[];particles=[];
+ currentStageFrames=[];ghostSampleAccum=0;
+ activeGhostFrames=profileProgress.bestGhosts[getStageGhostKey(i)]||[];
+ activeMovers=[];activeHazards=[];syncDynamicEntities(0);
+ const l=levels[level];const startDir=l.spawnGravDir||1;
+ player={x:l.spawn[0],y:l.spawn[1],w:25,h:30,vx:0,vy:0,ground:false,dead:false,coyote:0,jumpHeld:false,boostTimer:0,legExtend:0,carrier:null,gravDir:startDir};
+ $('stage').textContent=String(level+1).padStart(2,'0')+' / '+String(runEnd+1).padStart(2,'0');
+ $('hint').textContent=practiceMode?`${l.name} [PRACTICE]`:l.name;
+}
+function resetPlayer(){
+ playerTrail=[];
+ if(practiceMode&&checkpoint){
+   levelClock=checkpoint.levelClock;
+   stageClock=checkpoint.stageClock;
+   ballSpin=checkpoint.ballSpin;
+   activeMovers=[];activeHazards=[];syncDynamicEntities(0);
+   player.x=checkpoint.x;player.y=checkpoint.y;
+   player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;
+   player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;player.carrier=null;
+   player.gravDir=checkpoint.gravDir;
+   return;
+ }
+ levelClock=0;stageClock=0;ballSpin=0;
+ currentStageFrames=[];ghostSampleAccum=0;
+ activeMovers=[];activeHazards=[];syncDynamicEntities(0);
+ const l=levels[level];const spawn=l.spawn;
+ player.x=spawn[0];player.y=spawn[1];player.vx=0;player.vy=0;player.dead=false;player.ground=false;player.coyote=0;player.jumpHeld=false;player.boostTimer=0;player.legExtend=0;player.carrier=null;player.gravDir=l.spawnGravDir||1;
+}
+function placeCheckpoint(){
+ if(!started||paused||complete||!player||player.dead)return;
+ if(!practiceMode){
+   practiceMode=true;
+   syncPracticeUI();
+ }
+ checkpoint={
+   x:player.x,
+   y:player.y,
+   gravDir:player.gravDir||1,
+   levelClock,
+   stageClock,
+   ballSpin
+ };
+ spawnBurst(player.x+player.w/2,player.y+player.h/2,'#ffd862',14,180);
+ flashColor='#ffd862';flashAlpha=0.14;
+ noticeTimer=1.8;
+ $('hint').textContent='⚑ CHECKPOINT PLACED (X TO CLEAR)';
+}
+function clearCheckpoint(){
+ checkpoint=null;
+ noticeTimer=1.5;
+ $('hint').textContent='CHECKPOINT CLEARED';
+}
 function isJumpDown(){return !!(keys[' ']||keys.arrowup||keys.w);}
 function startRobotJump(p){
+ profileProgress.totalJumps=(profileProgress.totalJumps||0)+1;
+ if(profileProgress.totalJumps===100)saveProfileProgress(true);
+ const skin=getActiveSkin();
+ const gDir=p.gravDir||1;
+ spawnBurst(p.x+p.w/2,gDir===1?p.y+p.h:p.y,skin.body,6,110);
  const l=levels[level];
  if(l&&l.ballMode){
    p.gravDir=-(p.gravDir||1);
@@ -477,7 +775,7 @@ function startRobotJump(p){
    p.vy=p.gravDir*140;
    return;
  }
- const gDir=p.gravDir||1;const gScale=gameMode==='lowg'?0.76:1;
+ const gScale=gameMode==='lowg'?0.76:1;
  p.vy=jumpStart*gDir*gScale;p.ground=false;p.coyote=0;p.jumpHeld=true;p.boostTimer=maxBoostTime;
 }
 function getCategoryKey(s=runStart,e=runEnd,mode=gameMode){const base=`${s+1}-${e+1}`;return mode==='standard'?base:`${base}:${mode}`;}
@@ -718,6 +1016,7 @@ function closeAllModals(){
  $('recordMenu').classList.add('hidden');
  $('authMenu').classList.add('hidden');
  $('musicMenu').classList.add('hidden');
+ $('skinMenu').classList.add('hidden');
 }
 function restart(){pendingRecord=null;returnToFinishAfterLb=false;deaths=0;elapsed=0;timerStarted=false;complete=false;loadLevel(runStart);$('deaths').textContent=0;$('finish').classList.add('hidden');$('start').classList.add('hidden');closeAllModals();started=true;paused=false;$('pause').classList.add('hidden');}
 function restartCurrentLevel(){
@@ -732,14 +1031,45 @@ function restartCurrentLevel(){
  started=true;paused=false;complete=false;
  $('pause').classList.add('hidden');
 }
-function die(){if(player.dead)return;player.dead=true;deaths++;$('deaths').textContent=deaths;setTimeout(()=>{if(started&&!complete)resetPlayer()},260);}
+function die(){
+ if(player.dead)return;
+ player.dead=true;
+ deaths++;
+ profileProgress.totalDeaths=(profileProgress.totalDeaths||0)+1;
+ if(profileProgress.totalDeaths===50)saveProfileProgress(true);
+ $('deaths').textContent=deaths;
+ const skin=getActiveSkin();
+ spawnBurst(player.x+player.w/2,player.y+player.h/2,'#ff6b62',16,320);
+ spawnBurst(player.x+player.w/2,player.y+player.h/2,skin.body,10,240);
+ triggerShake(8,0.22);
+ flashColor='#ff6b62';flashAlpha=0.22;
+ setTimeout(()=>{if(started&&!complete)resetPlayer()},240);
+}
 function rectHit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 function update(dt){
+ // Decay screen shake, flash, split delta badge & particles even briefly on death/goal
+ if(shakeTime>0){shakeTime=Math.max(0,shakeTime-dt);if(shakeTime===0)shakeMag=0;}
+ if(flashAlpha>0)flashAlpha=Math.max(0,flashAlpha-dt*1.1);
+ if(splitDeltaTimer>0){
+   splitDeltaTimer-=dt;
+   if(splitDeltaTimer<=0)$('splitDelta').classList.add('hidden');
+ }
+ for(let i=particles.length-1;i>=0;i--){
+   const pt=particles[i];
+   pt.life-=dt;
+   if(pt.life<=0){particles.splice(i,1);continue;}
+   pt.vy+=980*dt;
+   pt.x+=pt.vx*dt;
+   pt.y+=pt.vy*dt;
+   pt.rot+=pt.vrot*dt;
+ }
+
  if(!started||paused||complete)return;
  const l=levels[level],p=player;
  const gDir=p.gravDir||1;
  const gravScale=gameMode==='lowg'?0.56:1;
  levelClock+=dt;
+ if(timerStarted)stageClock+=dt;
  syncDynamicEntities(dt);
  let dir=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
  if(gameMode==='mirror')dir=-dir;
@@ -835,26 +1165,106 @@ function update(dt){
    if(rectHit(p,r))die();
  }
  if(p.y>H+50||p.y<-80)die();
+ if(!p.dead){
+   playerTrail.push({x:p.x,y:p.y,w:p.w,h:p.h,gravDir:p.gravDir||1,alpha:0.45});
+   if(playerTrail.length>14)playerTrail.shift();
+   if(timerStarted&&!practiceMode){
+     ghostSampleAccum+=dt;
+     if(ghostSampleAccum>=0.04){
+       ghostSampleAccum=0;
+       currentStageFrames.push([Math.round(stageClock*1000),Math.round(p.x),Math.round(p.y),p.gravDir||1]);
+     }
+   }
+ }
+ for(let i=playerTrail.length-1;i>=0;i--){
+   playerTrail[i].alpha-=dt*1.9;
+   if(playerTrail[i].alpha<=0)playerTrail.splice(i,1);
+ }
+
  if(rectHit(p,{x:l.goal[0],y:l.goal[1],w:l.goal[2],h:l.goal[3]})){
+   spawnBurst(l.goal[0]+l.goal[2]/2,l.goal[1]+l.goal[3]/2,'#d6ff62',24,300);
+   flashColor='#d6ff62';flashAlpha=0.2;
+   // Save stage ghost if this stage was cleared cleanly without practice checkpoints
+   if(!practiceMode&&currentStageFrames.length>2){
+     const gKey=getStageGhostKey(level);
+     const prevBest=profileProgress.bestGhosts[gKey];
+     const thisDur=Math.round(stageClock*1000);
+     const prevDur=prevBest&&prevBest.length?prevBest[prevBest.length-1][0]:Infinity;
+     if(thisDur<prevDur){
+       currentStageFrames.push([thisDur,Math.round(p.x),Math.round(p.y),p.gravDir||1]);
+       profileProgress.bestGhosts[gKey]=currentStageFrames;
+       saveProfileProgress(false);
+     }
+   }
+   // Live Split Comparison against Personal Best cumulative split for this category
+   const catKey=getCategoryKey();
+   const splitKey=`${catKey}:${level}`;
+   const prevSplit=profileProgress.bestSplits[splitKey];
+   if(prevSplit!==undefined){
+     showSplitDelta(elapsed-prevSplit);
+   }
+   if(!practiceMode&&(prevSplit===undefined||elapsed<prevSplit)){
+     profileProgress.bestSplits[splitKey]=elapsed;
+   }
+
    if(level<runEnd){loadLevel(level+1);noticeTimer=2;}
    else{
      complete=true;
      const count=runEnd-runStart+1;
      const runSummary=count===1?`Stage ${String(runStart+1).padStart(2,'0')}`:`Stages ${String(runStart+1).padStart(2,'0')}–${String(runEnd+1).padStart(2,'0')} (${count} ${count===1?'stage':'stages'})`;
+     if(practiceMode){
+       $('result').textContent=`${runSummary} cleared in PRACTICE MODE (${formatTime(elapsed)}, ${deaths} ${deaths===1?'attempt':'attempts'}). Turn off Practice Mode to post to the leaderboard.`;
+       $('finish').classList.remove('hidden');
+       return;
+     }
+     // Check cosmetic milestone unlocks
+     const baseRange=`${runStart+1}-${runEnd+1}`;
+     if(!profileProgress.clearedCats.includes(baseRange))profileProgress.clearedCats.push(baseRange);
+     if(deaths===0)profileProgress.zeroDeathClear=true;
+     if(gameMode!=='standard')profileProgress.altModeClear=true;
+     saveProfileProgress(true);
+     renderStyleModal();
+
      $('result').textContent=`${runSummary} cleared in ${formatTime(elapsed)} with ${deaths} ${deaths===1?'attempt':'attempts'}.`;
-     const catKey=getCategoryKey();
      const timeMs=Math.round(elapsed*1000);
      handleRunSubmission(catKey,timeMs,deaths);
    }
  }
- if(noticeTimer>0)noticeTimer-=dt;else $('hint').textContent=l.name;
+ if(noticeTimer>0)noticeTimer-=dt;else $('hint').textContent=practiceMode?`${l.name} [PRACTICE]`:l.name;
 }
 function formatTime(t){let m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor(t*10)%10;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+d;}
+function updateAudioBeat(dt){
+ if(audioAnalyser&&audioDataArray&&!customAudio.paused){
+   audioAnalyser.getByteFrequencyData(audioDataArray);
+   let bassSum=0;
+   const bins=Math.min(14,audioDataArray.length);
+   for(let i=0;i<bins;i++)bassSum+=audioDataArray[i];
+   const norm=(bassSum/(bins*255));
+   beatEnergy=norm;
+   beatPulse+=(norm-beatPulse)*Math.min(1,dt*18);
+ }else{
+   beatEnergy=0;
+   beatPulse=Math.max(0,beatPulse-dt*4);
+ }
+}
 function draw(){
+ ctx.save();
  ctx.clearRect(0,0,W,H);
- // background grid
+ if(shakeTime>0&&shakeMag>0){
+   const mag=shakeMag*(shakeTime/0.22);
+   ctx.translate((Math.random()-0.5)*mag*2,(Math.random()-0.5)*mag*2);
+ }
+ // music-reactive background grid
  ctx.fillStyle='#15191b';ctx.fillRect(0,0,W,H);
- ctx.strokeStyle='#202629';ctx.lineWidth=1;
+ if(beatPulse>0.02){
+   const grad=ctx.createRadialGradient(W/2,H/2,40,W/2,H/2,W*0.65);
+   grad.addColorStop(0,`rgba(214,255,98,${(beatPulse*0.12).toFixed(3)})`);
+   grad.addColorStop(1,'rgba(21,25,27,0)');
+   ctx.fillStyle=grad;
+   ctx.fillRect(0,0,W,H);
+ }
+ ctx.strokeStyle=beatPulse>0.38?'rgba(214,255,98,0.22)':'#202629';
+ ctx.lineWidth=beatPulse>0.55?1.5:1;
  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
  const l=levels[level]||levels[0];
@@ -920,11 +1330,68 @@ function draw(){
  }
  // goal gate
  let g=l.goal;ctx.strokeStyle='#d6ff62';ctx.lineWidth=3;ctx.strokeRect(g[0],g[1],g[2],g[3]);ctx.fillStyle='#d6ff62';ctx.fillRect(g[0]+7,g[1]+7,4,g[3]-14);ctx.fillStyle='#899397';ctx.font='10px monospace';ctx.fillText('EXIT',g[0]-2,g[1]-9);
- // player (GD Ball in ballMode, or GD Robot with hydraulic leg stretch + inverted gravity)
- if(player){
+ // Practice Mode Checkpoint Flag
+ if(practiceMode&&checkpoint){
+   const cx=checkpoint.x+12,cy=checkpoint.y+15;
+   ctx.strokeStyle='#ffd862';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(cx,cy-14);ctx.lineTo(cx,cy+14);ctx.stroke();
+   ctx.fillStyle='#ffd862';
+   ctx.beginPath();ctx.moveTo(cx,cy-14);ctx.lineTo(cx+13,cy-8);ctx.lineTo(cx,cy-2);ctx.closePath();ctx.fill();
+ }
+ // Personal Best Ghost Runner
+ if(started&&ghostEnabled&&!practiceMode&&activeGhostFrames&&activeGhostFrames.length>1){
+   const targetMs=stageClock*1000;
+   let gf=activeGhostFrames[activeGhostFrames.length-1];
+   for(let i=0;i<activeGhostFrames.length-1;i++){
+     if(targetMs>=activeGhostFrames[i][0]&&targetMs<=activeGhostFrames[i+1][0]){
+       const a=activeGhostFrames[i],b=activeGhostFrames[i+1];
+       const span=Math.max(1,b[0]-a[0]);
+       const f=(targetMs-a[0])/span;
+       gf=[targetMs,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]];
+       break;
+     }
+   }
+   if(targetMs<=activeGhostFrames[activeGhostFrames.length-1][0]+200){
+     ctx.save();
+     ctx.globalAlpha=0.26;
+     ctx.fillStyle='#62f5ff';
+     ctx.fillRect(gf[1],gf[2],25,30);
+     ctx.strokeStyle='#d4fcff';ctx.lineWidth=1.5;
+     ctx.strokeRect(gf[1]+0.5,gf[2]+0.5,24,29);
+     ctx.restore();
+   }
+ }
+ // Player Motion Trail
+ const activeSkin=getActiveSkin();
+ const activeTrail=getActiveTrail();
+ if(player&&!player.dead&&playerTrail.length){
+   for(let i=0;i<playerTrail.length;i++){
+     const tr=playerTrail[i];
+     ctx.save();
+     ctx.globalAlpha=Math.max(0,tr.alpha*0.42);
+     if(activeTrail.id==='prism'){
+       const hues=['#62f5ff','#d6ff62','#ff6b62','#c77dff'];
+       ctx.fillStyle=hues[i%hues.length];
+       ctx.fillRect(tr.x+3,tr.y+3,tr.w-6,tr.h-6);
+     }else if(activeTrail.id==='spark'){
+       ctx.fillStyle='#ff8b4d';
+       ctx.fillRect(tr.x+tr.w/2-3,tr.y+tr.h/2-3,6,6);
+     }else if(activeTrail.id==='ribbon'){
+       ctx.fillStyle=tr.gravDir===-1?'#62f5ff':activeSkin.body;
+       ctx.fillRect(tr.x+2,tr.y+4,tr.w-4,tr.h-8);
+     }else{
+       ctx.fillStyle=tr.gravDir===-1?'#62f5ff':activeSkin.body;
+       ctx.fillRect(tr.x+2,tr.y+2,tr.w-4,tr.h-4);
+     }
+     ctx.restore();
+   }
+ }
+ // player (GD Ball in ballMode, or GD Robot with custom skin + hydraulic leg stretch + inverted gravity)
+ if(player&&!player.dead){
    const inv=(player.gravDir||1)===-1;
-   const bodyCol=inv?'#62f5ff':'#d6ff62';
-   const crownCol=inv?'#d4fcff':'#efffc3';
+   const bodyCol=inv?'#62f5ff':activeSkin.body;
+   const crownCol=inv?'#d4fcff':activeSkin.crown;
+   const eyeCol=activeSkin.eye;
    if(l.ballMode){
      const cx=player.x+player.w/2,cy=player.y+player.h/2,rad=13;
      ctx.save();
@@ -938,7 +1405,7 @@ function draw(){
        if(i===0)ctx.moveTo(rx,ry);else ctx.lineTo(rx,ry);
      }
      ctx.closePath();ctx.fill();
-     ctx.strokeStyle='#202629';ctx.lineWidth=2;
+     ctx.strokeStyle=eyeCol;ctx.lineWidth=2;
      ctx.beginPath();ctx.moveTo(-rad+3,0);ctx.lineTo(rad-3,0);ctx.moveTo(0,-rad+3);ctx.lineTo(0,rad-3);ctx.stroke();
      ctx.fillStyle=crownCol;ctx.fillRect(-3,-3,6,6);
      ctx.restore();
@@ -959,20 +1426,38 @@ function draw(){
        }
      }
      ctx.fillStyle=bodyCol;ctx.fillRect(player.x,bodyY,player.w,bodyH);
-     ctx.fillStyle='#202629';
+     ctx.fillStyle=eyeCol;
      const eyeY=inv?bodyY+bodyH-Math.min(12,bodyH-2):bodyY+Math.min(8,bodyH-6);
      ctx.fillRect(player.x+16,eyeY,4,4);
      ctx.fillStyle=crownCol;
      ctx.fillRect(player.x,inv?bodyY+bodyH-3:bodyY,player.w,3);
    }
  }
+ // Burst Particles
+ for(const pt of particles){
+   ctx.save();
+   ctx.globalAlpha=Math.max(0,pt.life/pt.maxLife);
+   ctx.translate(pt.x,pt.y);
+   ctx.rotate(pt.rot);
+   ctx.fillStyle=pt.color;
+   ctx.fillRect(-pt.size/2,-pt.size/2,pt.size,pt.size);
+   ctx.restore();
+ }
+ // Screen Flash
+ if(flashAlpha>0){
+   ctx.fillStyle=flashColor;
+   ctx.globalAlpha=flashAlpha;
+   ctx.fillRect(0,0,W,H);
+   ctx.globalAlpha=1;
+ }
  // level label
  const totalInRun=runEnd-runStart+1,posInRun=level-runStart+1;
- ctx.fillStyle='#899397';ctx.font='11px "DM Mono",monospace';ctx.fillText(String(level+1).padStart(2,'0')+'—'+String(runEnd+1).padStart(2,'0'),24,30);
- ctx.fillStyle='#303a3e';ctx.fillRect(24,42,100,2);ctx.fillStyle='#d6ff62';ctx.fillRect(24,42,100*posInRun/totalInRun,2);
+ ctx.fillStyle='#899397';ctx.font='11px "DM Mono",monospace';ctx.fillText(String(level+1).padStart(2,'0')+'—'+String(runEnd+1).padStart(2,'0')+(practiceMode?' · PRACTICE':''),24,30);
+ ctx.fillStyle='#303a3e';ctx.fillRect(24,42,100,2);ctx.fillStyle=practiceMode?'#ffd862':'#d6ff62';ctx.fillRect(24,42,100*posInRun/totalInRun,2);
  if(!started){ctx.fillStyle='#899397';ctx.font='12px monospace';ctx.fillText('MOVE  /  JUMP  /  REPEAT',24,510);}
+ ctx.restore();
 }
-function loop(t){let dt=Math.min((t-last)/1000||0,0.033);last=t;update(dt);draw();$('time').textContent=formatTime(elapsed);requestAnimationFrame(loop);}
+function loop(t){let dt=Math.min((t-last)/1000||0,0.033);last=t;updateAudioBeat(dt);update(dt);draw();$('time').textContent=formatTime(elapsed);requestAnimationFrame(loop);}
 window.addEventListener('keydown',e=>{
  if(document.activeElement===$('customRangeInput')){
    if(e.key==='Enter'){e.preventDefault();$('applyCustomRange').click();}
@@ -992,6 +1477,12 @@ window.addEventListener('keydown',e=>{
  if((k===' '||k==='arrowup'||k==='w')&&!e.repeat&&started&&!paused&&!complete&&!player.dead){
    if(player.ground||player.coyote>0){startRobotJump(player);}
  }
+ if(k==='c'&&!e.repeat&&started&&!paused&&!complete){
+   placeCheckpoint();
+ }
+ if(k==='x'&&!e.repeat&&started&&!paused&&!complete&&checkpoint){
+   clearCheckpoint();
+ }
  if(k==='r'&&!e.repeat&&started){
    if(e.shiftKey||complete)restart();
    else restartCurrentLevel();
@@ -999,13 +1490,49 @@ window.addEventListener('keydown',e=>{
  if(k==='m'&&!e.repeat&&customAudio&&playlist.length>0){
    customAudio.muted=!customAudio.muted;
    syncMusicUI();
+
+function syncPracticeUI(){
+ $('togglePracticeBtn').textContent=practiceMode?'PRACTICE: ON':'PRACTICE: OFF';
+ $('togglePracticeBtn').classList.toggle('active',practiceMode);
+ $('toggleGhostBtn').textContent=ghostEnabled?'GHOST: ON':'GHOST: OFF';
+ $('toggleGhostBtn').classList.toggle('active',ghostEnabled);
+}
+function openStyleModal(){
+ $('skinMenu').scrollTop=0;
+ if(started&&!complete)paused=true;
+ $('pause').classList.add('hidden');
+ $('resetMenu').classList.add('hidden');
+ $('speedrunMenu').classList.add('hidden');
+ $('leaderboardMenu').classList.add('hidden');
+ $('authMenu').classList.add('hidden');
+ $('musicMenu').classList.add('hidden');
+ renderStyleModal();
+ $('skinMenu').classList.remove('hidden');
+}
+$('openSkins').onclick=openStyleModal;
+$('startSkins').onclick=openStyleModal;
+$('closeSkins').onclick=()=>{$('skinMenu').classList.add('hidden');if(started&&!complete)paused=false;};
+$('togglePracticeBtn').onclick=()=>{
+ practiceMode=!practiceMode;
+ if(!practiceMode)checkpoint=null;
+ syncPracticeUI();
+ $('hint').textContent=practiceMode?`${levels[level].name} [PRACTICE]`:levels[level].name;
+};
+$('toggleGhostBtn').onclick=()=>{
+ ghostEnabled=!ghostEnabled;
+ syncPracticeUI();
+};
+syncPracticeUI();
+renderStyleModal();
+
    noticeTimer=1.6;
    $('hint').textContent=customAudio.muted?'♪ MUSIC MUTED':'♪ MUSIC UNMUTED';
  }
- if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')&&$('leaderboardMenu').classList.contains('hidden')&&$('authMenu').classList.contains('hidden')&&$('musicMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+ if(k==='p'&&started&&!complete&&$('resetMenu').classList.contains('hidden')&&$('speedrunMenu').classList.contains('hidden')&&$('leaderboardMenu').classList.contains('hidden')&&$('authMenu').classList.contains('hidden')&&$('musicMenu').classList.contains('hidden')&&$('skinMenu').classList.contains('hidden')){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
  if(k==='escape'){
    if(!$('authMenu').classList.contains('hidden')){closeAuthModal();}
    if(!$('musicMenu').classList.contains('hidden')){$('musicMenu').classList.add('hidden');if(started&&!complete)paused=false;}
+   if(!$('skinMenu').classList.contains('hidden')){$('skinMenu').classList.add('hidden');if(started&&!complete)paused=false;}
    if(!$('resetMenu').classList.contains('hidden')){$('resetMenu').classList.add('hidden');paused=false;}
    if(!$('speedrunMenu').classList.contains('hidden')){$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;}
    if(!$('leaderboardMenu').classList.contains('hidden')){$('leaderboardMenu').classList.add('hidden');if(returnToFinishAfterLb){returnToFinishAfterLb=false;$('finish').classList.remove('hidden');}else if(started&&!complete)paused=false;}
@@ -1102,6 +1629,7 @@ supabase.auth.getSession().then(({data})=>{
  currentUser=data&&data.session?data.session.user:null;
  syncAuthUI();
  handleAuthPlaylistSync(currentUser);
+ mergeCloudStyle(currentUser);
 });
 supabase.auth.onAuthStateChange((_event,session)=>{
  const nextUser=session?session.user:null;
@@ -1109,7 +1637,7 @@ supabase.auth.onAuthStateChange((_event,session)=>{
  const nextId=nextUser?nextUser.id:null;
  currentUser=nextUser;
  syncAuthUI();
- if(prevId!==nextId)handleAuthPlaylistSync(currentUser);
+ if(prevId!==nextId){handleAuthPlaylistSync(currentUser);mergeCloudStyle(currentUser);}
 });
 $('openSpeedrun').onclick=()=>{$('speedrunMenu').scrollTop=0;if(started&&!complete)paused=true;$('pause').classList.add('hidden');$('resetMenu').classList.add('hidden');$('leaderboardMenu').classList.add('hidden');$('speedrunMenu').classList.remove('hidden');};
 $('closeSpeedrun').onclick=()=>{$('speedrunMenu').classList.add('hidden');if(started&&!complete)paused=false;};
@@ -1140,8 +1668,24 @@ $('cancelReset').onclick=()=>{$('resetMenu').classList.add('hidden');paused=fals
 // Custom Playlist Player & Cloud Profile Sync (Supabase Storage + user_metadata / DB)
 const MUSIC_BUCKET='user-playlists';
 const customAudio=new Audio();
+customAudio.crossOrigin='anonymous';
 customAudio.loop=false;
 customAudio.volume=0.6;
+
+function ensureAudioAnalyser(){
+ if(audioAnalyser)return;
+ try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(!AC)return;
+   audioCtx=new AC();
+   const src=audioCtx.createMediaElementSource(customAudio);
+   audioAnalyser=audioCtx.createAnalyser();
+   audioAnalyser.fftSize=64;
+   audioDataArray=new Uint8Array(audioAnalyser.frequencyBinCount);
+   src.connect(audioAnalyser);
+   audioAnalyser.connect(audioCtx.destination);
+ }catch(_e){}
+}
 
 // Each item in `playlist`: { id, title, url, storagePath, isCloud, size }
 let playlist=[];
@@ -1256,6 +1800,8 @@ function renderPlaylistRows(){
 function tryPlayCustomAudio(){
  const active=getActiveTrack();
  if(!active||!active.url)return;
+ ensureAudioAnalyser();
+ if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
  customAudio.play().then(()=>{
    pendingAutoplay=false;
    syncMusicUI();
