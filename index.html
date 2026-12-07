@@ -337,8 +337,8 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
             </div>
             <div class="sr-toggle-row">
               <div>
-                <span class="sr-label">Personal Best Ghost</span>
-                <span class="sr-desc">Race your fastest recorded stage replay</span>
+                <span class="sr-label">Personal Best Ghost / Bot</span>
+                <span class="sr-desc" id="ghostModeDesc">Active: Racing your fastest recorded replay</span>
               </div>
               <button type="button" class="sr-opt active" id="toggleGhostBtn">GHOST: ON</button>
             </div>
@@ -415,10 +415,17 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
           </div>
           <div class="sr-row sr-col">
             <div class="music-header-bar">
-              <span class="sr-label">Motion Trail</span>
+              <span class="sr-label">Motion Trail Style</span>
               <span class="sr-desc" id="trailActiveDesc" style="margin:0">Active: Classic Echo</span>
             </div>
             <div class="skin-grid" id="trailGrid"></div>
+          </div>
+          <div class="sr-row sr-col" id="trailColorRow">
+            <div class="music-header-bar">
+              <span class="sr-label">Trail Tint</span>
+              <span class="sr-desc" id="trailColorDesc" style="margin:0">Color: Match Skin</span>
+            </div>
+            <div class="skin-grid" id="trailColorGrid"></div>
           </div>
         </div>
         <div class="reset-actions">
@@ -485,10 +492,20 @@ const SKINS=[
  {id:'phantom',name:'OBSIDIAN',body:'#f4f7f5',crown:'#d6ff62',eye:'#ff6b62',req:'Clear All 15 (01–15)',unlocked:p=>p.clearedCats.includes('1-15')}
 ];
 const TRAILS=[
+ {id:'none',name:'NONE',req:'Minimal · No Trail',unlocked:()=>true},
  {id:'echo',name:'CLASSIC ECHO',req:'Default Trail',unlocked:()=>true},
  {id:'spark',name:'EMBER SPARKS',req:'50+ Total Attempts',unlocked:p=>p.totalDeaths>=50},
  {id:'ribbon',name:'NEON RIBBON',req:'Clear Gravity (11–15)',unlocked:p=>p.clearedCats.includes('11-15')},
- {id:'prism',name:'PRISM MATRIX',req:'Clear Low-G or Mirror',unlocked:p=>p.altModeClear}
+ {id:'prism',name:'PRISM MATRIX',req:'Clear Low-G or Mirror',unlocked:p=>p.altModeClear},
+ {id:'pulse',name:'SONIC PULSE',req:'Clear Sprint (01–03)',unlocked:p=>p.clearedCats.includes('1-3')}
+];
+const TRAIL_COLORS=[
+ {id:'match',name:'MATCH SKIN',color:null},
+ {id:'lime',name:'VOLT LIME',color:'#d6ff62'},
+ {id:'cyan',name:'ION CYAN',color:'#62f5ff'},
+ {id:'ember',name:'SOLAR ORANGE',color:'#ff8b4d'},
+ {id:'violet',name:'VOID VIOLET',color:'#c77dff'},
+ {id:'crimson',name:'DANGER RED',color:'#ff6b62'}
 ];
 
 function loadProfileProgress(){
@@ -499,6 +516,8 @@ function loadProfileProgress(){
      return {
        selectedSkin:d.selectedSkin||'volt',
        selectedTrail:d.selectedTrail||'echo',
+       selectedTrailColor:d.selectedTrailColor||'match',
+       ghostEnabled:d.ghostEnabled!==undefined?!!d.ghostEnabled:true,
        clearedCats:Array.isArray(d.clearedCats)?d.clearedCats:[],
        zeroDeathClear:!!d.zeroDeathClear,
        altModeClear:!!d.altModeClear,
@@ -509,13 +528,13 @@ function loadProfileProgress(){
      };
    }
  }catch(_e){}
- return {selectedSkin:'volt',selectedTrail:'echo',clearedCats:[],zeroDeathClear:false,altModeClear:false,totalJumps:0,totalDeaths:0,bestSplits:{},bestGhosts:{}};
+ return {selectedSkin:'volt',selectedTrail:'echo',selectedTrailColor:'match',ghostEnabled:true,clearedCats:[],zeroDeathClear:false,altModeClear:false,totalJumps:0,totalDeaths:0,bestSplits:{},bestGhosts:{}};
 }
 let profileProgress=loadProfileProgress();
+ghostEnabled=profileProgress.ghostEnabled;
 
 function saveProfileProgress(syncCloud=false){
  try{
-   // Cap stored ghost replays to keep storage compact
    const keys=Object.keys(profileProgress.bestGhosts);
    if(keys.length>15){
      for(const k of keys.slice(0,keys.length-15))delete profileProgress.bestGhosts[k];
@@ -528,12 +547,15 @@ function saveProfileProgress(syncCloud=false){
        oma_style:{
          selectedSkin:profileProgress.selectedSkin,
          selectedTrail:profileProgress.selectedTrail,
+         selectedTrailColor:profileProgress.selectedTrailColor,
+         ghostEnabled:profileProgress.ghostEnabled,
          clearedCats:profileProgress.clearedCats,
          zeroDeathClear:profileProgress.zeroDeathClear,
          altModeClear:profileProgress.altModeClear,
          totalJumps:profileProgress.totalJumps,
          totalDeaths:profileProgress.totalDeaths,
-         bestSplits:profileProgress.bestSplits
+         bestSplits:profileProgress.bestSplits,
+         bestGhosts:profileProgress.bestGhosts
        }
      }
    }).catch(()=>{});
@@ -545,6 +567,12 @@ function mergeCloudStyle(user){
  const c=user.user_metadata.oma_style;
  if(c.selectedSkin)profileProgress.selectedSkin=c.selectedSkin;
  if(c.selectedTrail)profileProgress.selectedTrail=c.selectedTrail;
+ if(c.selectedTrailColor)profileProgress.selectedTrailColor=c.selectedTrailColor;
+ if(c.ghostEnabled!==undefined){
+   profileProgress.ghostEnabled=!!c.ghostEnabled;
+   ghostEnabled=profileProgress.ghostEnabled;
+   if(typeof syncPracticeUI==='function')syncPracticeUI();
+ }
  if(Array.isArray(c.clearedCats)){
    profileProgress.clearedCats=Array.from(new Set([...profileProgress.clearedCats,...c.clearedCats]));
  }
@@ -557,8 +585,18 @@ function mergeCloudStyle(user){
      if(!profileProgress.bestSplits[k]||v<profileProgress.bestSplits[k])profileProgress.bestSplits[k]=v;
    }
  }
+ if(c.bestGhosts&&typeof c.bestGhosts==='object'){
+   for(const [k,v] of Object.entries(c.bestGhosts)){
+     if(!Array.isArray(v)||!v.length)continue;
+     const localG=profileProgress.bestGhosts[k];
+     const localDur=localG&&localG.length?localG[localG.length-1][0]:Infinity;
+     const cloudDur=v[v.length-1][0];
+     if(cloudDur<localDur)profileProgress.bestGhosts[k]=v;
+   }
+   activeGhostFrames=profileProgress.bestGhosts[getStageGhostKey(level)]||[];
+ }
  saveProfileProgress(false);
- renderStyleModal();
+ if(typeof renderStyleModal==='function')renderStyleModal();
 }
 
 function getActiveSkin(){
@@ -596,7 +634,13 @@ function renderStyleModal(){
  $('trailGrid').innerHTML=TRAILS.map(t=>{
    const isUnlocked=t.unlocked(profileProgress);
    const isActive=profileProgress.selectedTrail===t.id&&isUnlocked;
-   const swatchBg=t.id==='prism'?'linear-gradient(135deg,#62f5ff,#d6ff62,#ff6b62)':t.id==='ribbon'?'linear-gradient(90deg,transparent,#62f5ff)':t.id==='spark'?'radial-gradient(circle,#ff8b4d 30%,transparent 70%)':'linear-gradient(90deg,transparent,#d6ff62)';
+   const swatchBg=t.id==='none'
+     ?'repeating-linear-gradient(45deg,#191d20,#191d20 4px,#2c3338 4px,#2c3338 8px)'
+     :t.id==='prism'?'linear-gradient(135deg,#62f5ff,#d6ff62,#ff6b62)'
+     :t.id==='ribbon'?'linear-gradient(90deg,transparent,#62f5ff)'
+     :t.id==='spark'?'radial-gradient(circle,#ff8b4d 30%,transparent 70%)'
+     :t.id==='pulse'?'radial-gradient(circle,transparent 35%,#c77dff 55%,transparent 72%)'
+     :'linear-gradient(90deg,transparent,#d6ff62)';
    return `<div class="skin-card${isActive?' active':''}${!isUnlocked?' locked':''}" data-trail="${t.id}">
      <div class="skin-swatch" style="background:${swatchBg}"></div>
      <div class="skin-name">${isUnlocked?t.name:'LOCKED'}</div>
@@ -610,6 +654,30 @@ function renderStyleModal(){
      renderStyleModal();
    };
  });
+
+ const activeSkin=getActiveSkin();
+ const activeColorObj=TRAIL_COLORS.find(c=>c.id===profileProgress.selectedTrailColor)||TRAIL_COLORS[0];
+ const isTrailNone=activeTrail.id==='none';
+ $('trailColorRow').style.opacity=isTrailNone?'0.45':'1';
+ $('trailColorDesc').textContent=isTrailNone?'Disabled (Trail: None)':`Color: ${activeColorObj.name}`;
+ $('trailColorGrid').innerHTML=TRAIL_COLORS.map(c=>{
+   const isActive=activeColorObj.id===c.id;
+   const swatch=c.color||activeSkin.body;
+   return `<div class="skin-card${isActive?' active':''}${isTrailNone?' locked':''}" data-tcolor="${c.id}">
+     <div class="skin-swatch" style="background:${swatch}"></div>
+     <div class="skin-name">${c.name}</div>
+     <div class="skin-req">${c.id==='match'?'Uses Chassis':'Custom Tint'}</div>
+   </div>`;
+ }).join('');
+ if(!isTrailNone){
+   $('trailColorGrid').querySelectorAll('.skin-card').forEach(el=>{
+     el.onclick=()=>{
+       profileProgress.selectedTrailColor=el.dataset.tcolor;
+       saveProfileProgress(true);
+       renderStyleModal();
+     };
+   });
+ }
 }
 
 function spawnBurst(x,y,color,count=18,speed=280){
@@ -1193,7 +1261,7 @@ function update(dt){
      if(thisDur<prevDur){
        currentStageFrames.push([thisDur,Math.round(p.x),Math.round(p.y),p.gravDir||1]);
        profileProgress.bestGhosts[gKey]=currentStageFrames;
-       saveProfileProgress(false);
+       saveProfileProgress(true);
      }
    }
    // Live Split Comparison against Personal Best cumulative split for this category
@@ -1364,23 +1432,31 @@ function draw(){
  // Player Motion Trail
  const activeSkin=getActiveSkin();
  const activeTrail=getActiveTrail();
- if(player&&!player.dead&&playerTrail.length){
+ const trailColorObj=TRAIL_COLORS.find(c=>c.id===profileProgress.selectedTrailColor)||TRAIL_COLORS[0];
+ if(player&&!player.dead&&activeTrail.id!=='none'&&playerTrail.length){
    for(let i=0;i<playerTrail.length;i++){
      const tr=playerTrail[i];
+     const baseCol=trailColorObj.color||(tr.gravDir===-1?'#62f5ff':activeSkin.body);
      ctx.save();
-     ctx.globalAlpha=Math.max(0,tr.alpha*0.42);
+     ctx.globalAlpha=Math.max(0,tr.alpha*0.45);
      if(activeTrail.id==='prism'){
        const hues=['#62f5ff','#d6ff62','#ff6b62','#c77dff'];
        ctx.fillStyle=hues[i%hues.length];
        ctx.fillRect(tr.x+3,tr.y+3,tr.w-6,tr.h-6);
      }else if(activeTrail.id==='spark'){
-       ctx.fillStyle='#ff8b4d';
-       ctx.fillRect(tr.x+tr.w/2-3,tr.y+tr.h/2-3,6,6);
+       ctx.fillStyle=trailColorObj.color||'#ff8b4d';
+       const sz=4+(i%3)*2;
+       ctx.fillRect(tr.x+tr.w/2-sz/2,tr.y+tr.h/2-sz/2,sz,sz);
      }else if(activeTrail.id==='ribbon'){
-       ctx.fillStyle=tr.gravDir===-1?'#62f5ff':activeSkin.body;
-       ctx.fillRect(tr.x+2,tr.y+4,tr.w-4,tr.h-8);
+       ctx.fillStyle=baseCol;
+       ctx.fillRect(tr.x+1,tr.y+5,tr.w-2,tr.h-10);
+     }else if(activeTrail.id==='pulse'){
+       ctx.strokeStyle=baseCol;
+       ctx.lineWidth=1.5;
+       const pad=(1-tr.alpha)*6;
+       ctx.strokeRect(tr.x+pad,tr.y+pad,Math.max(2,tr.w-pad*2),Math.max(2,tr.h-pad*2));
      }else{
-       ctx.fillStyle=tr.gravDir===-1?'#62f5ff':activeSkin.body;
+       ctx.fillStyle=baseCol;
        ctx.fillRect(tr.x+2,tr.y+2,tr.w-4,tr.h-4);
      }
      ctx.restore();
@@ -1491,39 +1567,6 @@ window.addEventListener('keydown',e=>{
    customAudio.muted=!customAudio.muted;
    syncMusicUI();
 
-function syncPracticeUI(){
- $('togglePracticeBtn').textContent=practiceMode?'PRACTICE: ON':'PRACTICE: OFF';
- $('togglePracticeBtn').classList.toggle('active',practiceMode);
- $('toggleGhostBtn').textContent=ghostEnabled?'GHOST: ON':'GHOST: OFF';
- $('toggleGhostBtn').classList.toggle('active',ghostEnabled);
-}
-function openStyleModal(){
- $('skinMenu').scrollTop=0;
- if(started&&!complete)paused=true;
- $('pause').classList.add('hidden');
- $('resetMenu').classList.add('hidden');
- $('speedrunMenu').classList.add('hidden');
- $('leaderboardMenu').classList.add('hidden');
- $('authMenu').classList.add('hidden');
- $('musicMenu').classList.add('hidden');
- renderStyleModal();
- $('skinMenu').classList.remove('hidden');
-}
-$('openSkins').onclick=openStyleModal;
-$('startSkins').onclick=openStyleModal;
-$('closeSkins').onclick=()=>{$('skinMenu').classList.add('hidden');if(started&&!complete)paused=false;};
-$('togglePracticeBtn').onclick=()=>{
- practiceMode=!practiceMode;
- if(!practiceMode)checkpoint=null;
- syncPracticeUI();
- $('hint').textContent=practiceMode?`${levels[level].name} [PRACTICE]`:levels[level].name;
-};
-$('toggleGhostBtn').onclick=()=>{
- ghostEnabled=!ghostEnabled;
- syncPracticeUI();
-};
-syncPracticeUI();
-renderStyleModal();
 
    noticeTimer=1.6;
    $('hint').textContent=customAudio.muted?'♪ MUSIC MUTED':'♪ MUSIC UNMUTED';
@@ -2178,6 +2221,46 @@ window.addEventListener('drop',e=>{
  }
 });
 syncMusicUI();
+
+function syncPracticeUI(){
+ $('togglePracticeBtn').textContent=practiceMode?'PRACTICE: ON':'PRACTICE: OFF';
+ $('togglePracticeBtn').classList.toggle('active',practiceMode);
+ $('toggleGhostBtn').textContent=ghostEnabled?'GHOST: ON':'NO GHOST';
+ $('toggleGhostBtn').classList.toggle('active',ghostEnabled);
+ $('ghostModeDesc').textContent=ghostEnabled
+   ?'Active: Racing your fastest recorded replay'
+   :'Disabled: Solo run with no bot / ghost replay';
+}
+function openStyleModal(){
+ $('skinMenu').scrollTop=0;
+ if(started&&!complete)paused=true;
+ $('pause').classList.add('hidden');
+ $('resetMenu').classList.add('hidden');
+ $('speedrunMenu').classList.add('hidden');
+ $('leaderboardMenu').classList.add('hidden');
+ $('authMenu').classList.add('hidden');
+ $('musicMenu').classList.add('hidden');
+ renderStyleModal();
+ $('skinMenu').classList.remove('hidden');
+}
+$('openSkins').onclick=openStyleModal;
+$('startSkins').onclick=openStyleModal;
+$('closeSkins').onclick=()=>{$('skinMenu').classList.add('hidden');if(started&&!complete)paused=false;};
+$('togglePracticeBtn').onclick=()=>{
+ practiceMode=!practiceMode;
+ if(!practiceMode)checkpoint=null;
+ syncPracticeUI();
+ $('hint').textContent=practiceMode?`${levels[level].name} [PRACTICE]`:levels[level].name;
+};
+$('toggleGhostBtn').onclick=()=>{
+ ghostEnabled=!ghostEnabled;
+ profileProgress.ghostEnabled=ghostEnabled;
+ saveProfileProgress(true);
+ syncPracticeUI();
+};
+syncPracticeUI();
+renderStyleModal();
+
 syncRunUI();loadLevel(runStart);requestAnimationFrame(loop);
 })();
 </script>
