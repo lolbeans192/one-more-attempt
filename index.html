@@ -393,6 +393,10 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
               <input type="range" id="musicVolume" class="music-slider" min="0" max="100" value="60" aria-label="Music volume">
               <span class="music-val" id="musicVolumeVal">60%</span>
             </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+              <button type="button" class="sr-opt active" id="musicModalBgBtn">BG: SPACE</button>
+              <button type="button" class="sr-opt active" id="musicModalSyncBtn">STAR SYNC: ON</button>
+            </div>
           </div>
         </div>
         <div class="reset-actions">
@@ -426,6 +430,24 @@ kbd{font:11px 'DM Mono',monospace;color:#d9dfd9;background:#202629;border:1px so
               <span class="sr-desc" id="trailColorDesc" style="margin:0">Color: Match Skin</span>
             </div>
             <div class="skin-grid" id="trailColorGrid"></div>
+          </div>
+          <div class="sr-row sr-col">
+            <div class="music-header-bar">
+              <span class="sr-label">Backdrop Scene</span>
+              <span class="sr-desc" id="bgSceneDesc" style="margin:0">Deep Space · Starfield &amp; Nebula</span>
+            </div>
+            <div class="mode-pills">
+              <button type="button" class="sr-opt active" id="bgSpaceBtn">OUTER SPACE</button>
+              <button type="button" class="sr-opt" id="bgFactoryBtn">FOUNDRY</button>
+              <button type="button" class="sr-opt" id="bgOffBtn">OFF (GRID)</button>
+            </div>
+            <div class="sr-toggle-row" style="margin-top:4px">
+              <div>
+                <span class="sr-label">Dynamic Music Sync</span>
+                <span class="sr-desc" id="musicSyncSceneDesc">Proportional star brightness &amp; shimmer</span>
+              </div>
+              <button type="button" class="sr-opt active" id="toggleMusicSyncBtn">SYNC: ON</button>
+            </div>
           </div>
         </div>
         <div class="reset-actions">
@@ -517,6 +539,8 @@ function loadProfileProgress(){
        selectedSkin:d.selectedSkin||'volt',
        selectedTrail:d.selectedTrail||'echo',
        selectedTrailColor:d.selectedTrailColor||'match',
+       bgScene:d.bgScene||'space',
+       musicSyncEnabled:d.musicSyncEnabled!==undefined?!!d.musicSyncEnabled:true,
        ghostEnabled:d.ghostEnabled!==undefined?!!d.ghostEnabled:true,
        clearedCats:Array.isArray(d.clearedCats)?d.clearedCats:[],
        zeroDeathClear:!!d.zeroDeathClear,
@@ -528,7 +552,7 @@ function loadProfileProgress(){
      };
    }
  }catch(_e){}
- return {selectedSkin:'volt',selectedTrail:'echo',selectedTrailColor:'match',ghostEnabled:true,clearedCats:[],zeroDeathClear:false,altModeClear:false,totalJumps:0,totalDeaths:0,bestSplits:{},bestGhosts:{}};
+ return {selectedSkin:'volt',selectedTrail:'echo',selectedTrailColor:'match',bgScene:'space',musicSyncEnabled:true,ghostEnabled:true,clearedCats:[],zeroDeathClear:false,altModeClear:false,totalJumps:0,totalDeaths:0,bestSplits:{},bestGhosts:{}};
 }
 let profileProgress=loadProfileProgress();
 ghostEnabled=profileProgress.ghostEnabled;
@@ -548,6 +572,8 @@ function saveProfileProgress(syncCloud=false){
          selectedSkin:profileProgress.selectedSkin,
          selectedTrail:profileProgress.selectedTrail,
          selectedTrailColor:profileProgress.selectedTrailColor,
+         bgScene:profileProgress.bgScene,
+         musicSyncEnabled:profileProgress.musicSyncEnabled,
          ghostEnabled:profileProgress.ghostEnabled,
          clearedCats:profileProgress.clearedCats,
          zeroDeathClear:profileProgress.zeroDeathClear,
@@ -568,6 +594,8 @@ function mergeCloudStyle(user){
  if(c.selectedSkin)profileProgress.selectedSkin=c.selectedSkin;
  if(c.selectedTrail)profileProgress.selectedTrail=c.selectedTrail;
  if(c.selectedTrailColor)profileProgress.selectedTrailColor=c.selectedTrailColor;
+ if(c.bgScene)profileProgress.bgScene=c.bgScene;
+ if(c.musicSyncEnabled!==undefined)profileProgress.musicSyncEnabled=!!c.musicSyncEnabled;
  if(c.ghostEnabled!==undefined){
    profileProgress.ghostEnabled=!!c.ghostEnabled;
    ghostEnabled=profileProgress.ghostEnabled;
@@ -596,6 +624,7 @@ function mergeCloudStyle(user){
    activeGhostFrames=profileProgress.bestGhosts[getStageGhostKey(level)]||[];
  }
  saveProfileProgress(false);
+ if(typeof syncBackdropUI==='function')syncBackdropUI();
  if(typeof renderStyleModal==='function')renderStyleModal();
 }
 
@@ -1301,18 +1330,180 @@ function update(dt){
  if(noticeTimer>0)noticeTimer-=dt;else $('hint').textContent=practiceMode?`${l.name} [PRACTICE]`:l.name;
 }
 function formatTime(t){let m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor(t*10)%10;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+d;}
+// Pre-generated deterministic Outer Space starfield (3 depth layers + frequency bands for piano-like dynamic velocity)
+let audioTimeArray=null,musicDynamicLevel=0,musicBandLevels=[0,0,0,0],bgClock=0;
+const SPACE_STARS=Array.from({length:115},(_,i)=>{
+ const seed1=Math.sin(i*12.9898)*43758.5453;
+ const seed2=Math.sin(i*78.233)*29183.1234;
+ const seed3=Math.sin(i*39.425)*19283.7321;
+ const r1=seed1-Math.floor(seed1);
+ const r2=seed2-Math.floor(seed2);
+ const r3=seed3-Math.floor(seed3);
+ const layer=i%3; // 0: distant faint, 1: mid, 2: foreground bright
+ const tints=['#eef4ff','#d8ecff','#fff3dc','#c9f7ff','#e6ddff'];
+ return {
+   x:r1*W,
+   y:r2*(H-45),
+   r:layer===0?0.9:layer===1?1.45:2.1,
+   baseAlpha:layer===0?0.18:layer===1?0.30:0.44,
+   band:i%4, // maps to sub-bass, low-mid, high-mid, treble
+   twinklePhase:r3*Math.PI*2,
+   twinkleSpeed:0.6+r1*1.4,
+   driftSpeed:(layer+1)*2.2,
+   color:tints[i%tints.length],
+   hasCross:layer===2&&i%5===0
+ };
+});
+
+// Pre-render offscreen Space & Factory textures for crisp 60fps performance
+const spaceBgCanvas=document.createElement('canvas');
+spaceBgCanvas.width=W;spaceBgCanvas.height=H;
+(function buildSpaceArt(){
+ const sctx=spaceBgCanvas.getContext('2d');
+ const sky=sctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,'#090c12');
+ sky.addColorStop(0.55,'#0e141f');
+ sky.addColorStop(1,'#141b24');
+ sctx.fillStyle=sky;sctx.fillRect(0,0,W,H);
+
+ // Soft cosmic nebula clouds
+ const neb1=sctx.createRadialGradient(230,145,10,230,145,270);
+ neb1.addColorStop(0,'rgba(72, 128, 178, 0.14)');
+ neb1.addColorStop(0.5,'rgba(44, 76, 122, 0.06)');
+ neb1.addColorStop(1,'rgba(9, 12, 18, 0)');
+ sctx.fillStyle=neb1;sctx.fillRect(0,0,W,H);
+
+ const neb2=sctx.createRadialGradient(740,210,15,740,210,310);
+ neb2.addColorStop(0,'rgba(138, 168, 96, 0.09)');
+ neb2.addColorStop(0.55,'rgba(64, 98, 114, 0.05)');
+ neb2.addColorStop(1,'rgba(9, 12, 18, 0)');
+ sctx.fillStyle=neb2;sctx.fillRect(0,0,W,H);
+
+ // Distant ringed planet silhouette on the upper right
+ const px=790,py=112,pr=42;
+ const pGrad=sctx.createLinearGradient(px-pr,py-pr,px+pr,py+pr);
+ pGrad.addColorStop(0,'#263445');
+ pGrad.addColorStop(0.65,'#161e29');
+ pGrad.addColorStop(1,'#0c1017');
+ sctx.fillStyle=pGrad;
+ sctx.beginPath();sctx.arc(px,py,pr,0,Math.PI*2);sctx.fill();
+ sctx.strokeStyle='rgba(176, 212, 238, 0.16)';sctx.lineWidth=1.5;
+ sctx.beginPath();sctx.arc(px,py,pr,-2.4,-0.5);sctx.stroke();
+
+ // Planetary ring
+ sctx.save();
+ sctx.translate(px,py);
+ sctx.rotate(-0.26);
+ sctx.strokeStyle='rgba(168, 198, 224, 0.18)';
+ sctx.lineWidth=4;
+ sctx.beginPath();sctx.ellipse(0,0,76,13,0,0,Math.PI*2);sctx.stroke();
+ sctx.strokeStyle='rgba(214, 255, 98, 0.11)';
+ sctx.lineWidth=1.5;
+ sctx.beginPath();sctx.ellipse(0,0,66,10.5,0,0,Math.PI*2);sctx.stroke();
+ sctx.restore();
+})();
+
+const factoryBgCanvas=document.createElement('canvas');
+factoryBgCanvas.width=W;factoryBgCanvas.height=H;
+(function buildFactoryArt(){
+ const fctx=factoryBgCanvas.getContext('2d');
+ const wall=fctx.createLinearGradient(0,0,0,H);
+ wall.addColorStop(0,'#101316');
+ wall.addColorStop(0.5,'#161b1f');
+ wall.addColorStop(1,'#1b2024');
+ fctx.fillStyle=wall;fctx.fillRect(0,0,W,H);
+
+ // Industrial skylights with subtle light shafts
+ for(let i=0;i<3;i++){
+   const wx=140+i*300,wy=26,ww=110,wh=44;
+   fctx.fillStyle='#232d33';fctx.fillRect(wx,wy,ww,wh);
+   fctx.strokeStyle='#344149';fctx.lineWidth=2;fctx.strokeRect(wx,wy,ww,wh);
+   const beam=fctx.createLinearGradient(wx+ww/2,wy+wh,wx+ww/2,H-60);
+   beam.addColorStop(0,'rgba(214, 255, 98, 0.055)');
+   beam.addColorStop(1,'rgba(214, 255, 98, 0)');
+   fctx.fillStyle=beam;
+   fctx.beginPath();
+   fctx.moveTo(wx,wy+wh);fctx.lineTo(wx+ww,wy+wh);
+   fctx.lineTo(wx+ww+70,H-50);fctx.lineTo(wx-70,H-50);
+   fctx.closePath();fctx.fill();
+ }
+
+ // Steel I-beam columns & cross-trusses
+ fctx.fillStyle='#1c2226';
+ for(let x=70;x<W;x+=210){
+   fctx.fillRect(x,0,16,H);
+   fctx.fillStyle='#242b30';fctx.fillRect(x+4,0,3,H);
+   fctx.fillStyle='#1c2226';
+ }
+ // Horizontal catwalk girder
+ fctx.fillStyle='#1e2529';fctx.fillRect(0,155,W,12);
+ fctx.strokeStyle='#293238';fctx.lineWidth=1.5;
+ for(let x=0;x<W;x+=28){
+   fctx.beginPath();fctx.moveTo(x,155);fctx.lineTo(x+14,167);fctx.lineTo(x+28,155);fctx.stroke();
+ }
+
+ // Background gears & piping silhouettes
+ function drawGear(gx,gy,rad,teeth){
+   fctx.save();fctx.translate(gx,gy);
+   fctx.fillStyle='#1a2024';fctx.strokeStyle='#262f35';fctx.lineWidth=2;
+   fctx.beginPath();
+   for(let t=0;t<teeth*2;t++){
+     const a=(t*Math.PI)/teeth;
+     const r=t%2===0?rad:rad-7;
+     if(t===0)fctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+     else fctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+   }
+   fctx.closePath();fctx.fill();fctx.stroke();
+   fctx.fillStyle='#14181b';fctx.beginPath();fctx.arc(0,0,rad*0.42,0,Math.PI*2);fctx.fill();
+   fctx.restore();
+ }
+ drawGear(295,290,54,12);
+ drawGear(378,342,34,9);
+ drawGear(740,260,62,14);
+})();
+
 function updateAudioBeat(dt){
+ bgClock+=dt;
  if(audioAnalyser&&audioDataArray&&!customAudio.paused){
    audioAnalyser.getByteFrequencyData(audioDataArray);
-   let bassSum=0;
-   const bins=Math.min(14,audioDataArray.length);
-   for(let i=0;i<bins;i++)bassSum+=audioDataArray[i];
-   const norm=(bassSum/(bins*255));
-   beatEnergy=norm;
-   beatPulse+=(norm-beatPulse)*Math.min(1,dt*18);
+   // Measure true RMS waveform loudness (0.0 -> 1.0) so soft piano notes produce gentle glow
+   // and forte chords produce stronger brightness, never snapping 0-100% on single notes.
+   let rms=0;
+   if(audioTimeArray){
+     audioAnalyser.getByteTimeDomainData(audioTimeArray);
+     let sumSq=0;
+     for(let i=0;i<audioTimeArray.length;i++){
+       const centered=(audioTimeArray[i]-128)/128;
+       sumSq+=centered*centered;
+     }
+     rms=Math.sqrt(sumSq/audioTimeArray.length);
+   }
+   // Map typical musical RMS (0.01 to 0.32) smoothly onto a curved 0..1 dynamic velocity scale
+   const rawDynamic=Math.min(1,Math.pow(rms/0.28,0.85));
+   // Smooth attack & gentle release so notes swell and decay naturally like piano sustain
+   const rate=rawDynamic>musicDynamicLevel?10:4.2;
+   musicDynamicLevel+=(rawDynamic-musicDynamicLevel)*Math.min(1,dt*rate);
+
+   // Also compute 4 tonal frequency bands (bass, low-mid, upper-mid, high/treble)
+   const binCount=audioDataArray.length;
+   const bandRanges=[[0,3],[3,8],[8,16],[16,Math.min(28,binCount)]];
+   for(let b=0;b<4;b++){
+     const [s,e]=bandRanges[b];
+     let sum=0,cnt=0;
+     for(let i=s;i<e;i++){sum+=audioDataArray[i]/255;cnt++;}
+     const avg=cnt?sum/cnt:0;
+     // Weight by overall dynamic loudness so quiet passages stay subtle
+     const weighted=Math.min(1,avg*(0.35+musicDynamicLevel*0.85));
+     const bRate=weighted>musicBandLevels[b]?11:4.8;
+     musicBandLevels[b]+=(weighted-musicBandLevels[b])*Math.min(1,dt*bRate);
+   }
+   beatEnergy=musicDynamicLevel;
+   beatPulse=musicDynamicLevel;
  }else{
+   musicDynamicLevel=Math.max(0,musicDynamicLevel-dt*2.5);
+   for(let b=0;b<4;b++)musicBandLevels[b]=Math.max(0,musicBandLevels[b]-dt*2.5);
    beatEnergy=0;
-   beatPulse=Math.max(0,beatPulse-dt*4);
+   beatPulse=musicDynamicLevel;
  }
 }
 function draw(){
@@ -1322,22 +1513,72 @@ function draw(){
    const mag=shakeMag*(shakeTime/0.22);
    ctx.translate((Math.random()-0.5)*mag*2,(Math.random()-0.5)*mag*2);
  }
- // music-reactive background grid
- ctx.fillStyle='#15191b';ctx.fillRect(0,0,W,H);
- if(beatPulse>0.02){
-   const grad=ctx.createRadialGradient(W/2,H/2,40,W/2,H/2,W*0.65);
-   grad.addColorStop(0,`rgba(214,255,98,${(beatPulse*0.12).toFixed(3)})`);
-   grad.addColorStop(1,'rgba(21,25,27,0)');
-   ctx.fillStyle=grad;
-   ctx.fillRect(0,0,W,H);
+
+ const scene=profileProgress.bgScene||'space';
+ const syncOn=profileProgress.musicSyncEnabled!==false;
+ const isPlayingMusic=!customAudio.paused&&playlist.length>0;
+
+ if(scene==='space'){
+   ctx.drawImage(spaceBgCanvas,0,0);
+   // Render starfield; when music is playing and sync is ON, each star's brightness and halo
+   // scale proportionally to the musical dynamics ("velocity" / how hard notes are played).
+   for(let i=0;i<SPACE_STARS.length;i++){
+     const st=SPACE_STARS[i];
+     const sx=(st.x+bgClock*st.driftSpeed)%W;
+     const idleTwinkle=0.85+0.15*Math.sin(bgClock*st.twinkleSpeed+st.twinklePhase);
+     let alpha=st.baseAlpha*idleTwinkle;
+     let radius=st.r;
+
+     if(syncOn&&isPlayingMusic){
+       const bandVel=musicBandLevels[st.band]||0; // 0.0 to 1.0 proportional to playing intensity
+       const overallVel=musicDynamicLevel;
+       // Gentle proportional boost: quiet notes add ~10-20% shimmer, loud passages reach ~85-95%
+       const intensity=bandVel*0.65+overallVel*0.35;
+       alpha=Math.min(0.95,st.baseAlpha*(0.72+idleTwinkle*0.28)+intensity*0.52);
+       radius=st.r*(1+intensity*0.42);
+
+       if(st.hasCross&&intensity>0.18){
+         ctx.save();
+         ctx.globalAlpha=Math.min(0.55,intensity*0.6);
+         ctx.strokeStyle=st.color;
+         ctx.lineWidth=1;
+         const arm=radius*2.6;
+         ctx.beginPath();
+         ctx.moveTo(sx-arm,st.y);ctx.lineTo(sx+arm,st.y);
+         ctx.moveTo(sx,st.y-arm);ctx.lineTo(sx,st.y+arm);
+         ctx.stroke();
+         ctx.restore();
+       }
+     }
+
+     ctx.save();
+     ctx.globalAlpha=alpha;
+     ctx.fillStyle=st.color;
+     ctx.beginPath();
+     ctx.arc(sx,st.y,radius,0,Math.PI*2);
+     ctx.fill();
+     ctx.restore();
+   }
+ }else if(scene==='factory'){
+   ctx.drawImage(factoryBgCanvas,0,0);
+   // Subtle warm furnace/indicator lights along catwalk that respond proportionally to music dynamics
+   const glowStrength=(syncOn&&isPlayingMusic)?(0.15+musicDynamicLevel*0.65):0.22;
+   for(let x=95;x<W;x+=210){
+     ctx.save();
+     ctx.globalAlpha=glowStrength;
+     ctx.fillStyle='#d6ff62';
+     ctx.fillRect(x,149,6,3);
+     ctx.restore();
+   }
+ }else{
+   // Clean minimal grid when backdrop image is turned OFF
+   ctx.fillStyle='#15191b';ctx.fillRect(0,0,W,H);
+   ctx.strokeStyle='#202629';ctx.lineWidth=1;
+   for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+   for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+   ctx.fillStyle='#1b2225';for(let i=0;i<12;i++){ctx.fillRect(i*90+18,80+(i%3)*22,1,130);}
  }
- ctx.strokeStyle=beatPulse>0.38?'rgba(214,255,98,0.22)':'#202629';
- ctx.lineWidth=beatPulse>0.55?1.5:1;
- for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
- for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
  const l=levels[level]||levels[0];
- // distant architectural marks
- ctx.fillStyle='#1b2225';for(let i=0;i<12;i++){ctx.fillRect(i*90+18,80+(i%3)*22,1,130);}
  // moving platform guide tracks
  for(const m of activeMovers){
    const b=m.base;
@@ -1723,8 +1964,10 @@ function ensureAudioAnalyser(){
    audioCtx=new AC();
    const src=audioCtx.createMediaElementSource(customAudio);
    audioAnalyser=audioCtx.createAnalyser();
-   audioAnalyser.fftSize=64;
+   audioAnalyser.fftSize=128;
+   audioAnalyser.smoothingTimeConstant=0.82;
    audioDataArray=new Uint8Array(audioAnalyser.frequencyBinCount);
+   audioTimeArray=new Uint8Array(audioAnalyser.fftSize);
    src.connect(audioAnalyser);
    audioAnalyser.connect(audioCtx.destination);
  }catch(_e){}
@@ -2258,7 +2501,52 @@ $('toggleGhostBtn').onclick=()=>{
  saveProfileProgress(true);
  syncPracticeUI();
 };
+function syncBackdropUI(){
+ const sc=profileProgress.bgScene||'space';
+ const syncOn=profileProgress.musicSyncEnabled!==false;
+ $('bgSpaceBtn').classList.toggle('active',sc==='space');
+ $('bgFactoryBtn').classList.toggle('active',sc==='factory');
+ $('bgOffBtn').classList.toggle('active',sc==='off');
+ $('bgSceneDesc').textContent=sc==='space'
+   ?'Outer Space · Starfield, nebula & ringed planet'
+   :sc==='factory'
+   ?'Industrial Foundry · Skylights, trusses & gears'
+   :'Off · Minimal dark architectural grid';
+
+ $('toggleMusicSyncBtn').textContent=syncOn?'SYNC: ON':'SYNC: OFF';
+ $('toggleMusicSyncBtn').classList.toggle('active',syncOn);
+ $('musicSyncSceneDesc').textContent=syncOn
+   ?'Active: Stars respond proportionally to playing intensity'
+   :'Disabled: Calm ambient backdrop without audio sync';
+
+ $('musicModalBgBtn').textContent=sc==='space'?'BG: SPACE':sc==='factory'?'BG: FOUNDRY':'BG: OFF';
+ $('musicModalBgBtn').classList.toggle('active',sc!=='off');
+ $('musicModalSyncBtn').textContent=syncOn?'STAR SYNC: ON':'STAR SYNC: OFF';
+ $('musicModalSyncBtn').classList.toggle('active',syncOn);
+}
+function setBgScene(sc){
+ profileProgress.bgScene=sc;
+ saveProfileProgress(true);
+ syncBackdropUI();
+}
+function toggleMusicSync(){
+ profileProgress.musicSyncEnabled=!(profileProgress.musicSyncEnabled!==false);
+ saveProfileProgress(true);
+ syncBackdropUI();
+}
+$('bgSpaceBtn').onclick=()=>setBgScene('space');
+$('bgFactoryBtn').onclick=()=>setBgScene('factory');
+$('bgOffBtn').onclick=()=>setBgScene('off');
+$('toggleMusicSyncBtn').onclick=toggleMusicSync;
+$('musicModalBgBtn').onclick=()=>{
+ const order=['space','factory','off'];
+ const next=order[(order.indexOf(profileProgress.bgScene||'space')+1)%order.length];
+ setBgScene(next);
+};
+$('musicModalSyncBtn').onclick=toggleMusicSync;
+
 syncPracticeUI();
+syncBackdropUI();
 renderStyleModal();
 
 syncRunUI();loadLevel(runStart);requestAnimationFrame(loop);
